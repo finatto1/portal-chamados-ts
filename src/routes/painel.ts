@@ -1,8 +1,16 @@
 // PainelController — área da TI
 import { Router, type NextFunction, type Request, type Response } from 'express';
 import { sql } from 'kysely';
-import { db, STATUS, type Chamado } from '../db.js';
+import { db, ROTULO_STATUS, STATUS, type Chamado } from '../db.js';
+import { duracao, indicadores, minutosAteResolver, prazo, situacaoPrazo, sqlAtrasados } from '../prazos.js';
+import { dataHora } from '../views.js';
+
+const ROTULO_TIPO: Record<Chamado['tipo'], string> = {
+  computador: 'Computador', impressora: 'Impressora', internet: 'Internet', sistema: 'Sistema', email: 'E-mail', outros: 'Outros',
+};
+const ROTULO_URGENCIA: Record<Chamado['urgencia'], string> = { alta: 'Alta', media: 'Média', baixa: 'Baixa' };
 import {
+  anexosDo,
   chamadosComTecnico,
   historicosDo,
   ordemDoPainel,
@@ -10,6 +18,7 @@ import {
   registrarStatus,
   tecnicos,
 } from '../chamados.js';
+import { montarGraficos } from '../graficos.js';
 import { flash, voltar, voltarComErros } from '../http/sessao.js';
 import { atribuicaoSchema, respostaSchema, statusSchema, validar } from '../validacao.js';
 
@@ -44,11 +53,14 @@ painelRoutes.param('chamado', async (req: Request, res: Response, next: NextFunc
   next();
 });
 
-painelRoutes.get('/ti', async (req, res) => {
+/** Chamados com os filtros e a ordem escolhidos na tela (usado no painel e nas exportações). */
+function consultaFiltrada(req: Request) {
   const { status, responsavel, busca, de, ate, ordem } = req.query as Record<string, string | undefined>;
   let query = chamadosComTecnico();
 
-  if (status && (STATUS as readonly string[]).includes(status)) {
+  if (status === 'atrasados') {
+    query = query.where(sqlAtrasados);
+  } else if (status && (STATUS as readonly string[]).includes(status)) {
     query = query.where('c.status', '=', status as Chamado['status']);
   }
 
@@ -76,8 +88,14 @@ painelRoutes.get('/ti', async (req, res) => {
     query = query.orderBy('c.created_at', 'desc').orderBy('c.id', 'desc');
   }
 
+  return query;
+}
+
+painelRoutes.get('/ti', async (req, res) => {
+  const { de, ate } = req.query as Record<string, string | undefined>;
+
   const [chamados, contagem, listaTecnicos] = await Promise.all([
-    query.execute(),
+    consultaFiltrada(req).execute(),
     db
       .selectFrom('chamados')
       .select(['status', (eb) => eb.fn.countAll<number>().as('total')])
@@ -90,6 +108,8 @@ painelRoutes.get('/ti', async (req, res) => {
 
   res.render('painel/index', {
     chamados,
+    graficos: montarGraficos(chamados, dataValida(de) ? de : undefined, dataValida(ate) ? ate : undefined),
+    indicadores: indicadores(chamados),
     tecnicos: listaTecnicos,
     total: contagem.reduce((s, c) => s + Number(c.total), 0),
     abertos: porStatus.aberto ?? 0,
@@ -98,12 +118,84 @@ painelRoutes.get('/ti', async (req, res) => {
   });
 });
 
+/** Campo de CSV: entre aspas quando precisa (como o fputcsv do PHP). */
+function campoCsv(valor: string): string {
+  return /[";\r\n]/.test(valor) || valor.includes(' ') ? `"${valor.replaceAll('"', '""')}"` : valor;
+}
+
+/** Planilha CSV dos chamados filtrados (abre no Excel). */
+painelRoutes.get('/ti/relatorio.csv', async (req, res) => {
+  const chamados = await consultaFiltrada(req).execute();
+  const linhas = [
+    ['Protocolo', 'Aberto em', 'Servidor', 'Secretaria/setor', 'Local', 'Telefone', 'Tipo', 'Urgência', 'Status',
+      'Responsável', 'Prazo', 'Resolvido em', 'Tempo de resolução', 'Situação do prazo', 'Descrição'],
+    ...chamados.map((c) => [
+      c.protocolo,
+      dataHora(c.created_at),
+      c.nome,
+      c.setor,
+      c.local,
+      c.telefone,
+      ROTULO_TIPO[c.tipo],
+      ROTULO_URGENCIA[c.urgencia],
+      ROTULO_STATUS[c.status],
+      c.tecnico_nome ?? 'Sem responsável',
+      dataHora(prazo(c)),
+      dataHora(c.resolvido_em),
+      c.resolvido_em ? duracao(minutosAteResolver(c)) : '',
+      situacaoPrazo(c).texto,
+      c.descricao,
+    ]),
+  ];
+
+  // Data/hora de Brasília no nome do arquivo: chamados-2026-12-16-143121.csv
+  const agora = new Intl.DateTimeFormat('sv-SE', { timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'medium' })
+    .format(new Date())
+    .replace(' ', '-')
+    .replaceAll(':', '');
+  res.set({
+    'Content-Type': 'text/csv; charset=UTF-8',
+    'Content-Disposition': `attachment; filename=chamados-${agora}.csv`,
+  });
+  // BOM: acentos certos no Excel
+  res.send('\uFEFF' + linhas.map((l) => l.map(campoCsv).join(';')).join('\n') + '\n');
+});
+
+/** Relatório para imprimir ou salvar como PDF pelo navegador. */
+painelRoutes.get('/ti/relatorio', async (req, res) => {
+  const { status, responsavel, busca, de, ate } = req.query as Record<string, string | undefined>;
+  const chamados = await consultaFiltrada(req).execute();
+
+  // Texto dos filtros aplicados, para o cabeçalho
+  const filtros: string[] = [];
+  const formatarDia = (d: string) => d.split('-').reverse().join('/');
+  if (dataValida(de) || dataValida(ate)) {
+    filtros.push(`Período: ${dataValida(de) ? formatarDia(de) : 'início'} a ${dataValida(ate) ? formatarDia(ate) : 'hoje'}`);
+  }
+  if (status === 'atrasados') filtros.push('Somente atrasados');
+  else if (status && status in ROTULO_STATUS) filtros.push(`Status: ${ROTULO_STATUS[status as Chamado['status']]}`);
+  if (responsavel === 'meus') filtros.push(`Responsável: ${req.user!.name}`);
+  else if (responsavel === 'sem') filtros.push('Sem responsável');
+  else if (responsavel && /^\d+$/.test(responsavel)) {
+    const tecnico = await db.selectFrom('users').select('name').where('id', '=', Number(responsavel)).executeTakeFirst();
+    filtros.push(`Responsável: ${tecnico?.name ?? '—'}`);
+  }
+  if (busca) filtros.push(`Busca: "${busca}"`);
+
+  res.render('painel/relatorio', {
+    chamados,
+    indicadores: indicadores(chamados),
+    filtros,
+    rotulos: { status: ROTULO_STATUS, tipo: ROTULO_TIPO, urgencia: ROTULO_URGENCIA },
+  });
+});
+
 painelRoutes.get('/ti/chamados/:chamado', async (_req, res) => {
   const chamado = res.locals.chamado;
-  const [historicos, listaTecnicos] = await Promise.all([historicosDo(chamado.id), tecnicos()]);
+  const [historicos, listaTecnicos, anexos] = await Promise.all([historicosDo(chamado.id), tecnicos(), anexosDo(chamado.id)]);
   const tecnicoNome = listaTecnicos.find((t) => t.id === chamado.tecnico_id)?.name ?? null;
 
-  res.render('painel/show', { chamado, historicos, tecnicos: listaTecnicos, tecnicoNome });
+  res.render('painel/show', { chamado, historicos, anexos, tecnicos: listaTecnicos, tecnicoNome });
 });
 
 painelRoutes.post('/ti/chamados/:chamado/respostas', async (req, res) => {

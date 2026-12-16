@@ -11,6 +11,25 @@
         <div class="stat-card"><span><%= resolvidos %></span><span>Resolvidos</span></div>
     </div>
 
+    <%# Prazo e tempo de atendimento: calculados sobre os chamados da lista (seguem os filtros) %>
+    <div class="indicadores">
+        <a href="/ti?status=atrasados" class="indicador <%= indicadores.atrasados > 0 ? 'indicador-alerta' : '' %>">
+            <span class="indicador-valor"><%= indicadores.atrasados %></span>
+            <span class="indicador-nome"><%= indicadores.atrasados === 1 ? 'Chamado atrasado' : 'Chamados atrasados' %></span>
+            <small>Fora do prazo e ainda não resolvidos</small>
+        </a>
+        <div class="indicador">
+            <span class="indicador-valor"><%= indicadores.tempoMedio %></span>
+            <span class="indicador-nome">Tempo médio de resolução</span>
+            <small>Da abertura até resolver · <%= indicadores.qtdResolvidos %> <%= indicadores.qtdResolvidos === 1 ? 'chamado' : 'chamados' %></small>
+        </div>
+        <div class="indicador">
+            <span class="indicador-valor"><%= indicadores.percentualPrazo === null ? '—' : indicadores.percentualPrazo + '%' %></span>
+            <span class="indicador-nome">Resolvidos no prazo</span>
+            <small>Prazos: alta <%= p.PRAZO_HORAS.alta %>h · média <%= p.PRAZO_HORAS.media %>h · baixa <%= p.PRAZO_HORAS.baixa %>h</small>
+        </div>
+    </div>
+
     <form method="GET" action="/ti" class="toolbar">
         <input type="search" name="busca" value="<%= query.busca || '' %>" placeholder="Pesquisar por protocolo, nome ou setor...">
 
@@ -19,6 +38,7 @@
             <option value="aberto" <%= query.status === 'aberto' ? 'selected' : '' %>>Aberto</option>
             <option value="em_atendimento" <%= query.status === 'em_atendimento' ? 'selected' : '' %>>Em atendimento</option>
             <option value="resolvido" <%= query.status === 'resolvido' ? 'selected' : '' %>>Resolvido</option>
+            <option value="atrasados" <%= query.status === 'atrasados' ? 'selected' : '' %>>Atrasados</option>
         </select>
 
         <select name="responsavel">
@@ -54,22 +74,39 @@
         </div>
     </form>
 
+    <% const filtrosUrl = new URLSearchParams(Object.entries(query).filter(([, v]) => typeof v === 'string')).toString(); %>
+    <div class="exportar">
+        <span><%= chamados.length %> <%= chamados.length === 1 ? 'chamado' : 'chamados' %> na lista</span>
+        <a href="/ti/relatorio.csv<%= filtrosUrl ? '?' + filtrosUrl : '' %>" class="btn btn-secundario">Exportar planilha (CSV)</a>
+        <a href="/ti/relatorio<%= filtrosUrl ? '?' + filtrosUrl : '' %>" class="btn btn-secundario" target="_blank">Relatório para PDF</a>
+    </div>
+
+    <%- include('graficos') %>
+
     <div class="table-wrap">
-        <table>
+        <table data-ordenavel>
             <thead>
                 <tr>
-                    <th>Protocolo</th>
-                    <th>Servidor</th>
-                    <th>Problema</th>
-                    <th>Urgência</th>
-                    <th>Status</th>
-                    <th>Responsável</th>
-                    <th>Aberto em</th>
+                    <th><button type="button" data-coluna="protocolo" data-primeira="asc">Protocolo</button></th>
+                    <th><button type="button" data-coluna="servidor" data-primeira="asc">Servidor</button></th>
+                    <th><button type="button" data-coluna="problema" data-primeira="asc">Problema</button></th>
+                    <th><button type="button" data-coluna="urgencia" data-tipo="numero" data-primeira="desc">Urgência</button></th>
+                    <th><button type="button" data-coluna="status" data-tipo="numero" data-primeira="asc">Status</button></th>
+                    <th><button type="button" data-coluna="responsavel" data-primeira="asc">Responsável</button></th>
+                    <th><button type="button" data-coluna="aberto" data-tipo="numero" data-primeira="desc">Aberto em / prazo</button></th>
                 </tr>
             </thead>
             <tbody>
-                <% chamados.forEach(function (chamado) { %>
-                    <tr>
+                <% chamados.forEach(function (chamado) { const situacao = p.situacaoPrazo(chamado); %>
+                    <%# Valores usados para ordenar pelo cabeçalho (public/js/ordenar-tabela.js) %>
+                    <tr class="<%= p.atrasado(chamado) ? 'linha-atrasada' : '' %>"
+                        data-protocolo="<%= chamado.protocolo %>"
+                        data-servidor="<%= chamado.nome %>"
+                        data-problema="<%= chamado.tipo %>"
+                        data-urgencia="<%= { baixa: 1, media: 2, alta: 3 }[chamado.urgencia] ?? 0 %>"
+                        data-status="<%= { aberto: 1, em_atendimento: 2, resolvido: 3 }[chamado.status] ?? 0 %>"
+                        data-responsavel="<%= chamado.tecnico_nome ?? '' %>"
+                        data-aberto="<%= chamado.created_at ? Math.floor(chamado.created_at.getTime() / 1000) : '' %>">
                         <td>
                             <a href="/ti/chamados/<%= chamado.id %>"><%= chamado.protocolo %></a>
                         </td>
@@ -104,7 +141,10 @@
                                 </select>
                             </form>
                         </td>
-                        <td><%= f.dataHora(chamado.created_at) %></td>
+                        <td>
+                            <%= f.dataHora(chamado.created_at) %>
+                            <span class="prazo <%= situacao.classe %>"><%= situacao.texto %></span>
+                        </td>
                     </tr>
                 <% }) %>
                 <% if (!chamados.length) { %>
@@ -115,4 +155,5 @@
             </tbody>
         </table>
     </div>
+<script src="/js/ordenar-tabela.js" defer></script>
 <%- include('../partials/rodape') %>

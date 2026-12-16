@@ -1,0 +1,10 @@
+<% if (anexos && anexos.length) { %>
+    <div class="anexos">
+        <% anexos.forEach(function (anexo) { %>
+            <a href="/anexos/<%= anexo.id %>" target="_blank" rel="noopener" class="anexo" title="<%= anexo.nome_original %>">
+                <img src="/anexos/<%= anexo.id %>" alt="Anexo: <%= anexo.nome_original %>" loading="lazy">
+                <span><%= anexo.nome_original %> · <%= f.tamanhoLegivel(anexo.tamanho) %></span>
+            </a>
+        <% }) %>
+    </div>
+<% } %>

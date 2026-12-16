@@ -461,6 +461,398 @@ dd { font-weight: 600; overflow-wrap: anywhere; color: var(--texto); }
 
 .limpar:hover { color: var(--vermelho); }
 
+/* ---------- Gráficos ---------- */
+
+.graficos {
+    --serie: #0d9488;        /* uma série só: validada (croma e contraste) sobre o branco */
+    --serie-hover: #0f766e;
+    --grade: #ece8de;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.grafico {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 20px 22px;
+    background: var(--cartao);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio);
+    box-shadow: var(--sombra);
+}
+
+.grafico-largo { grid-column: 1 / -1; }
+
+/* Gráficos recolhíveis: começam fechados, abrem clicando no título */
+.graficos { align-items: start; }
+
+.grafico-recolhivel { display: block; padding: 0; }
+
+.grafico-recolhivel summary {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 18px 22px;
+    list-style: none;
+    cursor: pointer;
+    border-radius: var(--raio);
+    transition: background .12s;
+}
+
+.grafico-recolhivel summary::-webkit-details-marker { display: none; }
+.grafico-recolhivel summary:hover { background: #fbfaf6; }
+.grafico-recolhivel summary:focus-visible { outline: 2px solid var(--acento); outline-offset: -2px; }
+
+/* seta que gira ao abrir */
+.grafico-recolhivel summary::after {
+    content: '';
+    flex-shrink: 0;
+    width: 30px;
+    height: 30px;
+    border-radius: 50%;
+    background: var(--acento-claro) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%230b5c56' stroke-width='2'%3E%3Cpath d='m1 1.5 5 5 5-5'/%3E%3C/svg%3E") no-repeat center;
+    transition: transform .2s;
+}
+
+.grafico-recolhivel[open] summary::after { transform: rotate(180deg); }
+.grafico-recolhivel[open] summary { border-radius: var(--raio) var(--raio) 0 0; }
+
+.grafico-recolhivel summary strong {
+    display: block;
+    font-family: var(--fonte-titulo);
+    font-size: 17px;
+    color: var(--tinta);
+}
+
+.grafico-recolhivel summary span span { font-size: 13px; color: var(--suave); }
+
+.grafico-recolhivel > :not(summary) { margin: 0 22px 20px; }
+
+.grafico figcaption strong {
+    display: block;
+    font-family: var(--fonte-titulo);
+    font-size: 17px;
+    color: var(--tinta);
+}
+
+.grafico figcaption span { font-size: 13px; color: var(--suave); }
+
+.grafico-vazio { margin: 0; padding: 30px 0; text-align: center; font-size: 14px; }
+
+/* dica (tooltip) no hover e no foco do teclado */
+[data-dica] { position: relative; outline: none; }
+
+[data-dica]:hover::after,
+[data-dica]:focus-visible::after {
+    content: attr(data-dica);
+    position: absolute;
+    left: 50%;
+    bottom: calc(100% + 6px);
+    transform: translateX(-50%);
+    z-index: 5;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: var(--tinta);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    pointer-events: none;
+}
+
+/* Colunas (por dia) */
+
+.colunas {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    gap: 10px;
+    height: 220px;
+}
+
+.eixo-y, .area-colunas { position: relative; height: calc(100% - 22px); }
+
+.eixo-y span {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--v) / var(--teto) * 100%);
+    transform: translateY(50%);
+    font-size: 11px;
+    color: var(--suave);
+    font-variant-numeric: tabular-nums;
+}
+
+.grade {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: calc(var(--v) / var(--teto) * 100%);
+    height: 1px;
+    background: var(--grade);
+}
+
+.area-colunas { display: flex; align-items: stretch; gap: 2px; }
+
+.coluna {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+    align-items: center;
+    cursor: default;
+}
+
+.coluna .barra {
+    position: relative;
+    width: 100%;
+    max-width: 24px;
+    height: calc(var(--v) / var(--teto) * 100%);
+    border-radius: 4px 4px 0 0;
+    background: var(--serie);
+    transition: background .12s;
+}
+
+.coluna:hover .barra, .coluna:focus-visible .barra { background: var(--serie-hover); }
+.coluna:focus-visible .barra { outline: 2px solid var(--tinta); outline-offset: 2px; }
+
+/* valor só no pico */
+.coluna .barra b {
+    position: absolute;
+    bottom: calc(100% + 3px);
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 12px;
+    color: var(--texto);
+}
+
+.coluna small {
+    position: absolute;
+    top: calc(100% + 6px);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+.coluna small.oculto { visibility: hidden; }
+
+/* Barras horizontais (tipo e responsável) */
+
+.barras { list-style: none; display: flex; flex-direction: column; gap: 4px; }
+
+.barras li {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    align-items: center;
+    gap: 12px;
+    padding: 5px 6px;
+    border-radius: 8px;
+    font-size: 13px;
+}
+
+.barras li:hover, .barras li:focus-visible { background: #f7f5ef; }
+.barras li:hover .barras-barra, .barras li:focus-visible .barras-barra { background: var(--serie-hover); }
+
+.barras-rotulo { color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.barras-trilho { display: flex; align-items: center; gap: 10px; }
+
+/* a área da barra tem largura fixa: assim a escala é a mesma em todas as linhas */
+.barras-area { position: relative; flex: 1; display: flex; align-items: center; height: 24px; }
+.barras-trilho > b { flex: 0 0 auto; min-width: 26px; }
+.barras-tempo li { grid-template-columns: 110px 1fr; }
+.barras-tempo .barras-trilho > b { min-width: 220px; }
+.barras-tempo .barras-area { height: 26px; }
+
+/* referência do prazo: a mesma linha tracejada (100%) em todas as urgências */
+.marca-prazo {
+    position: absolute;
+    top: -3px;
+    bottom: -3px;
+    left: var(--prazo);
+    width: 0;
+    border-left: 1.5px dashed var(--suave);
+    pointer-events: none;
+}
+
+.legenda-prazo { display: flex; align-items: center; gap: 8px; margin: 8px 0 0 !important; font-size: 12px; }
+.legenda-prazo span { width: 18px; border-top: 1.5px dashed var(--suave); }
+
+.barras-tempo .barras-trilho > b small { font-weight: 500; }
+
+.acima-prazo {
+    display: inline-block;
+    margin-left: 6px;
+    padding: 1px 7px;
+    border-radius: 999px;
+    background: var(--vermelho-bg);
+    color: var(--vermelho);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.acima-prazo::before { content: '! '; }
+
+.barras-barra {
+    height: 14px;
+    min-width: 0;
+    border-radius: 0 4px 4px 0;
+    background: var(--serie);
+    transition: background .12s;
+}
+
+.barras-trilho b { font-size: 13px; color: var(--texto); font-variant-numeric: tabular-nums; }
+
+/* Tabela alternativa ao gráfico */
+
+.tabela-grafico summary {
+    width: fit-content;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--acento);
+    cursor: pointer;
+}
+
+.tabela-grafico table { margin-top: 10px; max-width: 320px; }
+.tabela-grafico th, .tabela-grafico td { padding: 6px 10px; font-size: 13px; }
+.tabela-grafico td:last-child { color: var(--texto); }
+
+/* ---------- Indicadores de prazo ---------- */
+
+.indicadores {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 14px;
+    margin-bottom: 22px;
+}
+
+.indicador {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 16px 20px;
+    background: var(--cartao);
+    border: 1px solid var(--linha);
+    border-radius: var(--raio);
+    color: inherit;
+    text-decoration: none;
+}
+
+a.indicador { transition: border-color .15s, background .15s; }
+a.indicador:hover { border-color: #cfc8b8; }
+
+.indicador-valor {
+    font-family: var(--fonte-titulo);
+    font-size: 28px;
+    font-weight: 700;
+    line-height: 1.15;
+    color: var(--tinta);
+}
+
+.indicador-nome { font-size: 14px; font-weight: 600; color: var(--texto); }
+.indicador small { font-size: 12px; }
+
+.indicador-alerta { background: var(--vermelho-bg); border-color: #f3c3bf; }
+.indicador-alerta .indicador-valor { color: var(--vermelho); }
+.indicador-alerta .indicador-nome::before { content: '⚠ '; }
+
+/* selo de prazo na tabela e no detalhe */
+.prazo {
+    display: block;
+    width: fit-content;
+    margin-top: 4px;
+    padding: 1px 8px;
+    border-radius: 999px;
+    font-size: 11.5px;
+    font-weight: 600;
+    white-space: nowrap;
+}
+
+dd .prazo { display: inline-block; margin: 0 0 0 6px; }
+
+.prazo-ok       { background: var(--verde-bg); color: var(--verde); }
+.prazo-alerta   { background: var(--ambar-bg); color: var(--ambar); }
+.prazo-atrasado { background: var(--vermelho-bg); color: var(--vermelho); }
+.prazo-fora     { background: #f1eee6; color: var(--suave); }
+.prazo-atrasado::before { content: '⚠ '; }
+.prazo-alerta::before { content: '⏱ '; }
+
+tbody tr.linha-atrasada { box-shadow: inset 3px 0 0 var(--vermelho); }
+
+/* ---------- Exportar ---------- */
+
+.exportar {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+}
+
+.exportar span { margin-right: auto; font-size: 14px; color: var(--suave); }
+.exportar .btn { margin-top: 0; padding: 9px 16px; font-size: 14px; }
+
+/* ---------- Anexos ---------- */
+
+.upload {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    margin-top: 0;
+    padding: 18px;
+    border: 2px dashed var(--linha);
+    border-radius: 12px;
+    background: #fdfcf9;
+    font-weight: 400;
+    text-align: center;
+    cursor: pointer;
+    transition: border-color .15s, background .15s;
+}
+
+.upload:hover, .upload:focus-within { border-color: var(--acento); background: var(--acento-claro); }
+.upload strong { color: var(--acento-escuro); }
+.upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+
+.upload-previa { display: flex; flex-wrap: wrap; gap: 10px; }
+.upload-previa:empty { display: none; }
+
+.upload-previa figure { width: 110px; }
+.upload-previa img, .anexo img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    border-radius: 8px;
+    border: 1px solid var(--linha);
+    background: #f1eee6;
+}
+
+.upload-previa figcaption, .anexo span {
+    display: block;
+    margin-top: 4px;
+    font-size: 11.5px;
+    color: var(--suave);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.upload-aviso { width: 100%; margin: 0; color: var(--vermelho); font-size: 13px; }
+
+.anexos {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+    gap: 12px;
+    margin: 4px 0 6px;
+}
+
+.anexo { color: inherit; text-decoration: none; }
+.anexo:hover img { border-color: var(--acento); }
+
 /* ---------- Tabelas ---------- */
 
 .table-wrap {
@@ -490,6 +882,36 @@ th {
     color: var(--suave);
     white-space: nowrap;
 }
+
+/* Cabeçalhos da tabela que ordenam ao clicar */
+th button[data-coluna] {
+    all: unset;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    font: inherit;
+    letter-spacing: inherit;
+    text-transform: inherit;
+    color: inherit;
+    border-radius: 4px;
+}
+
+th button[data-coluna]::after {
+    content: "↕";
+    font-size: 11px;
+    opacity: 0.35;
+}
+
+th button[data-coluna]:hover { color: var(--tinta); }
+th button[data-coluna]:hover::after { opacity: 0.7; }
+th button[data-coluna]:focus-visible { outline: 2px solid var(--acento); outline-offset: 3px; }
+
+th[aria-sort] button[data-coluna] { color: var(--acento); }
+th[aria-sort] button[data-coluna]::after { opacity: 1; }
+th[aria-sort="ascending"] button[data-coluna]::after { content: "↑"; }
+th[aria-sort="descending"] button[data-coluna]::after { content: "↓"; }
+
 
 tbody tr { transition: background .12s; }
 tbody tr:hover { background: #fbfaf6; }
@@ -687,6 +1109,11 @@ td a:hover { background: #cdeae5; }
     .stats { grid-template-columns: repeat(2, 1fr); }
     .toolbar { grid-template-columns: 1fr; }
     .toolbar > * { grid-column: auto !important; }
+    .graficos { grid-template-columns: 1fr; }
+    .indicadores { grid-template-columns: 1fr; }
+    .barras-tempo .barras-trilho > b { min-width: 90px; }
+    .coluna small.oculto-estreito { visibility: hidden; }
+    .barras li { grid-template-columns: 100px 1fr; }
     dl { grid-template-columns: 1fr; }
     dt { padding-bottom: 0; border-bottom: none; }
     .usuario { margin-left: 0; padding-left: 0; border-left: none; }

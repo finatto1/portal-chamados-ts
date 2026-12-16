@@ -8,6 +8,8 @@ import { compartilharComViews, metodoPorCampo, verificarCsrf } from './http/sess
 import { authRoutes } from './routes/auth.js';
 import { chamadoRoutes } from './routes/chamados.js';
 import { painelRoutes } from './routes/painel.js';
+import { exibirAnexo, tamanhoLegivel } from './anexos.js';
+import * as prazos from './prazos.js';
 import * as formato from './views.js';
 
 const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -15,7 +17,8 @@ const app = express();
 
 app.set('view engine', 'ejs');
 app.set('views', path.join(raiz, 'views'));
-app.locals.f = formato;
+app.locals.f = { ...formato, tamanhoLegivel };
+app.locals.p = prazos;
 
 app.use(express.static(path.join(raiz, 'public')));
 app.use(express.urlencoded({ extended: false }));
@@ -40,6 +43,9 @@ app.use(authRoutes);
 
 // Depois do login, cada perfil vai para a sua área
 app.get('/dashboard', autenticado, (req, res) => res.redirect(req.user!.perfil === 'ti' ? '/ti' : '/meus-chamados'));
+
+// Fotos anexadas (a rota confere se é o dono do chamado ou a TI)
+app.get('/anexos/:anexo', autenticado, exibirAnexo);
 
 // Área do servidor
 app.use(['/meus-chamados', '/chamados', '/consultar'], autenticado, perfil('servidor'));
