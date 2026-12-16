@@ -29,9 +29,23 @@
             <dt>Responsável</dt>
             <dd><%= tecnicoNome || 'Sem responsável' %></dd>
 
+            <% const situacao = p.situacaoPrazo(chamado); %>
+            <dt>Prazo</dt>
+            <dd>
+                <%= f.dataHora(p.prazo(chamado)) %>
+                (<%= p.PRAZO_HORAS[chamado.urgencia] %>h para urgência <%= chamado.urgencia === 'media' ? 'média' : chamado.urgencia %>)
+                <span class="prazo <%= situacao.classe %>"><%= situacao.texto %></span>
+            </dd>
+
+            <% if (chamado.resolvido_em) { %>
+                <dt>Resolvido em</dt>
+                <dd><%= f.dataHora(chamado.resolvido_em) %> · levou <%= p.duracao(p.minutosAteResolver(chamado)) %></dd>
+            <% } %>
+
             <dt>Descrição</dt>
             <dd><%= chamado.descricao %></dd>
         </dl>
+        <%- include('../partials/anexos', { anexos }) %>
     </div>
 
     <div class="card" style="margin-top: 20px;">

@@ -27,6 +27,11 @@ export function historicosDo(chamadoId: number) {
     .execute();
 }
 
+/** $chamado->anexos */
+export function anexosDo(chamadoId: number) {
+  return db.selectFrom('chamado_anexos').selectAll().where('chamado_id', '=', chamadoId).orderBy('id').execute();
+}
+
 /** Chamado + nome do técnico (with('tecnico')). */
 export function chamadosComTecnico() {
   return db
@@ -58,8 +63,15 @@ async function registrarHistorico(
 export async function registrarStatus(trx: Conexao, chamado: Chamado, novoStatus: Status, userId: number): Promise<void> {
   if (chamado.status === novoStatus) return;
 
-  await trx.updateTable('chamados').set({ status: novoStatus, updated_at: new Date() }).where('id', '=', chamado.id).execute();
+  // Marca quando foi resolvido; se o chamado for reaberto, volta a contar
+  const resolvidoEm = novoStatus === 'resolvido' ? new Date() : null;
+  await trx
+    .updateTable('chamados')
+    .set({ status: novoStatus, resolvido_em: resolvidoEm, updated_at: new Date() })
+    .where('id', '=', chamado.id)
+    .execute();
   chamado.status = novoStatus;
+  chamado.resolvido_em = resolvidoEm;
 
   await registrarHistorico(trx, chamado.id, userId, 'status', `Status alterado para ${ROTULO_STATUS[novoStatus]}.`);
 

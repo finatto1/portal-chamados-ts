@@ -1,0 +1,148 @@
+<%# Gráficos do painel da TI: seguem os mesmos filtros da tabela %>
+<%
+    const dias = graficos.porDia;
+    const maxDia = dias.reduce((m, d) => Math.max(m, d.total), 0);
+    const totalPeriodo = dias.reduce((s, d) => s + d.total, 0);
+
+    // Eixo Y com números inteiros "redondos" (até 5 marcas)
+    const passo = Math.max(1, Math.ceil(maxDia / 4));
+    const teto = Math.max(passo, passo * Math.ceil(maxDia / passo));
+    const marcas = [];
+    for (let v = teto; v >= 0; v -= passo) marcas.push(v);
+
+    // Rótulo do eixo X a cada N dias, contando a partir do último dia, para não encavalar
+    const cadaN = Math.max(1, Math.ceil(dias.length / 10));
+    const pico = maxDia > 0 ? dias.findIndex((d) => d.total === maxDia) : -1;
+    const plural = (n) => n === 1 ? 'chamado' : 'chamados';
+
+    const barras = [
+        { titulo: 'Por tipo de problema', dados: graficos.porTipo },
+        { titulo: 'Por responsável', dados: graficos.porResponsavel },
+    ];
+%>
+
+<section class="graficos" aria-label="Gráficos dos chamados">
+    <figure class="grafico grafico-largo">
+        <figcaption>
+            <strong>Chamados abertos por dia</strong>
+            <span>
+                <%= totalPeriodo %> <%= plural(totalPeriodo) %> de <%= graficos.porDiaPeriodo %>
+                <% if (graficos.porDiaCortado) { %> · mostrando os últimos 60 dias do período<% } %>
+            </span>
+        </figcaption>
+
+        <% if (totalPeriodo === 0) { %>
+            <p class="grafico-vazio">Nenhum chamado aberto neste período.</p>
+        <% } else { %>
+            <div class="colunas" style="--teto: <%= teto %>">
+                <div class="eixo-y" aria-hidden="true">
+                    <% marcas.forEach(function (marca) { %>
+                        <span style="--v: <%= marca %>"><%= marca %></span>
+                    <% }) %>
+                </div>
+
+                <div class="area-colunas">
+                    <% marcas.forEach(function (marca) { %>
+                        <span class="grade" style="--v: <%= marca %>" aria-hidden="true"></span>
+                    <% }) %>
+
+                    <% dias.forEach(function (dia, i) {
+                        const doFim = dias.length - 1 - i;
+                        const classes = [doFim % cadaN !== 0 ? 'oculto' : '', doFim % (cadaN * 2) !== 0 ? 'oculto-estreito' : ''].join(' ').trim();
+                    %>
+                        <div class="coluna" tabindex="0"
+                             data-dica="<%= dia.curta %> · <%= dia.total %> <%= plural(dia.total) %>"
+                             aria-label="<%= dia.curta %>: <%= dia.total %>">
+                            <span class="barra" style="--v: <%= dia.total %>"><% if (i === pico) { %><b><%= dia.total %></b><% } %></span>
+                            <small class="<%= classes %>"><%= dia.curta %></small>
+                        </div>
+                    <% }) %>
+                </div>
+            </div>
+        <% } %>
+
+        <details class="tabela-grafico">
+            <summary>Ver como tabela</summary>
+            <table>
+                <thead><tr><th>Dia</th><th>Chamados</th></tr></thead>
+                <tbody>
+                    <% dias.forEach(function (dia) { %>
+                        <tr><td><%= dia.curta %></td><td><%= dia.total %></td></tr>
+                    <% }) %>
+                </tbody>
+            </table>
+        </details>
+    </figure>
+
+    <% barras.forEach(function (grafico) {
+        const maxBarra = Math.max(1, ...grafico.dados.map((d) => d.total));
+        const soma = grafico.dados.reduce((s, d) => s + d.total, 0);
+    %>
+        <%# Começa fechado; o usuário clica no título para abrir %>
+        <details class="grafico grafico-recolhivel">
+            <summary>
+                <span>
+                    <strong><%= grafico.titulo %></strong>
+                    <span>Chamados que aparecem na lista abaixo</span>
+                </span>
+            </summary>
+
+            <% if (soma === 0) { %>
+                <p class="grafico-vazio">Nenhum chamado com estes filtros.</p>
+            <% } else { %>
+                <ul class="barras">
+                    <% grafico.dados.forEach(function (linha) { %>
+                        <li tabindex="0" data-dica="<%= linha.rotulo %> · <%= linha.total %>">
+                            <span class="barras-rotulo"><%= linha.rotulo %></span>
+                            <span class="barras-trilho">
+                                <span class="barras-area">
+                                    <span class="barras-barra" style="width: <%= linha.total / maxBarra * 100 %>%"></span>
+                                </span>
+                                <b><%= linha.total %></b>
+                            </span>
+                        </li>
+                    <% }) %>
+                </ul>
+            <% } %>
+        </details>
+    <% }) %>
+
+    <%# Tempo médio de resolução por urgência, como % do prazo de cada uma (100% = no limite) %>
+    <%
+        const tempos = indicadores.porUrgencia.map((t) => ({ ...t, pct: t.media === null ? null : Math.round(t.media / t.prazo * 100) }));
+        const escala = Math.max(100, ...tempos.map((t) => t.pct ?? 0)) * 1.1;
+    %>
+    <details class="grafico grafico-recolhivel grafico-largo">
+        <summary>
+            <span>
+                <strong>Tempo médio de resolução por urgência</strong>
+                <span>Quanto do prazo foi usado, em média, nos chamados resolvidos da lista</span>
+            </span>
+        </summary>
+
+        <% if (indicadores.qtdResolvidos === 0) { %>
+            <p class="grafico-vazio">Nenhum chamado resolvido com estes filtros.</p>
+        <% } else { %>
+            <ul class="barras barras-tempo" style="--prazo: <%= 100 / escala * 100 %>%">
+                <% tempos.forEach(function (t) { %>
+                    <li tabindex="0" data-dica="<%= t.rotulo %> · média <%= t.texto %> de <%= p.duracao(t.prazo) %> · <%= t.qtd %> resolvidos">
+                        <span class="barras-rotulo"><%= t.rotulo %> <small>(<%= t.qtd %>)</small></span>
+                        <span class="barras-trilho">
+                            <span class="barras-area">
+                                <span class="barras-barra" style="width: <%= (t.pct ?? 0) / escala * 100 %>%"></span>
+                                <span class="marca-prazo" aria-hidden="true"></span>
+                            </span>
+                            <b>
+                                <% if (t.pct === null) { %>sem resolvidos<% } else { %>
+                                    <%= t.pct %>% <small>· <%= t.texto %> de <%= p.duracao(t.prazo) %></small>
+                                    <% if (t.pct > 100) { %><span class="acima-prazo">acima do prazo</span><% } %>
+                                <% } %>
+                            </b>
+                        </span>
+                    </li>
+                <% }) %>
+            </ul>
+            <p class="legenda-prazo"><span></span> Linha tracejada = 100% do prazo</p>
+        <% } %>
+    </details>
+</section>

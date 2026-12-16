@@ -63,9 +63,20 @@ export function compartilharComViews(req: Request, res: Response, next: NextFunc
   next();
 }
 
+/** Rotas que recebem formulário com arquivo (multipart). */
+const ROTAS_COM_ARQUIVO = ['/chamados'];
+
 /** Middleware VerifyCsrfToken. */
 export function verificarCsrf(req: Request, res: Response, next: NextFunction): void {
   if (['GET', 'HEAD', 'OPTIONS'].includes(req.method)) return next();
+
+  // Formulário com arquivo: o corpo só é lido pelo multer na própria rota, que chama
+  // esta verificação de novo logo depois. Só as rotas listadas aceitam esse formato.
+  if (req.is('multipart/form-data') && !res.locals.multipartLido) {
+    if (req.method === 'POST' && ROTAS_COM_ARQUIVO.includes(req.path)) return next();
+    res.status(419).render('erro', { titulo: 'Página expirada', mensagem: 'Sua sessão expirou. Volte e tente novamente.' });
+    return;
+  }
 
   const enviado = Buffer.from(String(req.body?._csrf ?? ''));
   const esperado = Buffer.from(req.session.csrf ?? '');

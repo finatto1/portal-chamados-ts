@@ -41,6 +41,14 @@
                 <dt>Responsável</dt>
                 <dd><%= chamado.tecnico_nome || 'Aguardando atribuição' %></dd>
 
+                <% if (chamado.resolvido_em) { %>
+                    <dt>Resolvido em</dt>
+                    <dd><%= f.dataHora(chamado.resolvido_em) %></dd>
+                <% } else { %>
+                    <dt>Previsão de atendimento</dt>
+                    <dd>Até <%= f.dataHora(p.prazo(chamado)) %></dd>
+                <% } %>
+
                 <dt>Descrição</dt>
                 <dd><%= chamado.descricao %></dd>
 
@@ -50,6 +58,7 @@
                 <dt>Última atualização</dt>
                 <dd><%= f.dataHora(chamado.updated_at) %></dd>
             </dl>
+            <%- include('../partials/anexos', { anexos }) %>
             <h3 class="subtitulo">Andamento</h3>
             <%- include('../partials/historico', { chamado, historicos, mostrarAutor: false }) %>
         </div>

@@ -24,6 +24,7 @@
             <dt>Aberto em</dt>
             <dd><%= f.dataHora(chamado.created_at) %></dd>
         </dl>
+        <%- include('../partials/anexos', { anexos }) %>
         <a href="/consultar?protocolo=<%= encodeURIComponent(chamado.protocolo) %>" class="btn">Acompanhar andamento</a>
         <a href="/chamados/novo" class="btn">Abrir novo chamado</a>
     </div>

@@ -1,7 +1,7 @@
 // Equivalente aos Models (User, Chamado, ChamadoHistorico) + config/database.php.
 // O Kysely é um query builder tipado: as interfaces abaixo descrevem as tabelas
 // criadas pelas migrations do Laravel, então o TypeScript valida cada consulta.
-import { Kysely, MysqlDialect, type Generated, type Selectable } from 'kysely';
+import { Kysely, MysqlDialect, type Generated, type Selectable, type Transaction as Trx } from 'kysely';
 import { createPool } from 'mysql2';
 
 export const PERFIS = ['servidor', 'ti'] as const;
@@ -50,6 +50,19 @@ interface ChamadosTable {
   descricao: string;
   urgencia: Generated<Urgencia>;
   status: Generated<Status>;
+  resolvido_em: Date | null;
+  created_at: Date | null;
+  updated_at: Date | null;
+}
+
+interface ChamadoAnexosTable {
+  id: Generated<number>;
+  chamado_id: number;
+  user_id: number | null;
+  caminho: string; // relativo à pasta de anexos, ex.: anexos/12/abc.png
+  nome_original: string;
+  mime: string;
+  tamanho: number;
   created_at: Date | null;
   updated_at: Date | null;
 }
@@ -68,11 +81,14 @@ export interface Database {
   users: UsersTable;
   chamados: ChamadosTable;
   chamado_historicos: ChamadoHistoricosTable;
+  chamado_anexos: ChamadoAnexosTable;
 }
 
 export type User = Selectable<UsersTable>;
 export type Chamado = Selectable<ChamadosTable>;
 export type ChamadoHistorico = Selectable<ChamadoHistoricosTable>;
+export type ChamadoAnexo = Selectable<ChamadoAnexosTable>;
+export type Transaction = Trx<Database>;
 
 export const db = new Kysely<Database>({
   dialect: new MysqlDialect({

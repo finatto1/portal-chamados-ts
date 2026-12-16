@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Relatório de chamados — <%= f.dataHora(new Date()).slice(0, 10) %></title>
+    <style>
+        @page { size: A4 landscape; margin: 14mm 12mm; }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Segoe UI', system-ui, -apple-system, Arial, sans-serif;
+            font-size: 12px;
+            color: #1f2733;
+            background: #f4f1ea;
+            padding: 24px;
+        }
+
+        .folha { max-width: 1100px; margin: 0 auto; padding: 28px; background: #fff; border-radius: 12px; }
+
+        .acoes { max-width: 1100px; margin: 0 auto 14px; display: flex; gap: 10px; justify-content: flex-end; }
+        .acoes button, .acoes a {
+            padding: 9px 16px; border: none; border-radius: 8px; font: 600 14px inherit; cursor: pointer; text-decoration: none;
+        }
+        .acoes button { background: #0f766e; color: #fff; }
+        .acoes a { background: #fff; color: #12203a; border: 1px solid #e4dfd3; }
+
+        header { display: flex; justify-content: space-between; align-items: flex-start; gap: 20px; padding-bottom: 14px; border-bottom: 2px solid #12203a; }
+        h1 { font-size: 20px; color: #12203a; }
+        header p { color: #6b7280; margin-top: 2px; }
+        .filtros { text-align: right; color: #6b7280; }
+        .filtros strong { color: #1f2733; }
+
+        .resumo { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin: 16px 0; }
+        .resumo div { padding: 10px 12px; border: 1px solid #e4dfd3; border-radius: 8px; }
+        .resumo b { display: block; font-size: 18px; color: #12203a; }
+        .resumo span { color: #6b7280; font-size: 11px; }
+
+        h2 { font-size: 13px; margin: 18px 0 8px; color: #12203a; }
+
+        table { width: 100%; border-collapse: collapse; }
+        th, td { padding: 6px 7px; text-align: left; vertical-align: top; border-bottom: 1px solid #ece8de; }
+        th { font-size: 10px; text-transform: uppercase; letter-spacing: .05em; color: #6b7280; background: #faf8f3; }
+        td.num { white-space: nowrap; }
+        .mono { font-family: Consolas, monospace; font-weight: 700; }
+        .atrasado { color: #b91c1c; font-weight: 700; }
+        tr { break-inside: avoid; }
+        thead { display: table-header-group; }
+
+        footer { margin-top: 16px; color: #6b7280; font-size: 10px; }
+
+        @media print {
+            body { background: #fff; padding: 0; }
+            .acoes { display: none; }
+            .folha { padding: 0; max-width: none; border-radius: 0; }
+        }
+    </style>
+</head>
+<body>
+    <% const qs = new URLSearchParams(Object.entries(query).filter(([, v]) => typeof v === 'string')).toString(); %>
+    <div class="acoes">
+        <a href="/ti<%= qs ? '?' + qs : '' %>">Voltar ao painel</a>
+        <button type="button" onclick="window.print()">Imprimir / Salvar como PDF</button>
+    </div>
+
+    <div class="folha">
+        <header>
+            <div>
+                <h1>Relatório de chamados de TI</h1>
+                <p>Gerado em <%= f.dataHora(new Date()).replace(' ', ' às ') %> por <%= usuario.name %></p>
+            </div>
+            <div class="filtros">
+                <strong>Filtros</strong><br>
+                <% if (filtros.length) { filtros.forEach(function (filtro) { %><%= filtro %><br><% }) } else { %>Todos os chamados<% } %>
+            </div>
+        </header>
+
+        <div class="resumo">
+            <div><b><%= chamados.length %></b><span>Chamados</span></div>
+            <div><b><%= chamados.filter((c) => c.status === 'resolvido').length %></b><span>Resolvidos</span></div>
+            <div><b><%= indicadores.atrasados %></b><span>Atrasados (não resolvidos)</span></div>
+            <div><b><%= indicadores.tempoMedio %></b><span>Tempo médio de resolução</span></div>
+            <div><b><%= indicadores.percentualPrazo === null ? '—' : indicadores.percentualPrazo + '%' %></b><span>Resolvidos no prazo</span></div>
+        </div>
+
+        <h2>Tempo médio por urgência</h2>
+        <table style="max-width: 520px">
+            <thead><tr><th>Urgência</th><th>Prazo</th><th>Tempo médio</th><th>Resolvidos</th></tr></thead>
+            <tbody>
+                <% indicadores.porUrgencia.forEach(function (t) { %>
+                    <tr>
+                        <td><%= t.rotulo %></td>
+                        <td><%= p.duracao(t.prazo) %></td>
+                        <td class="<%= t.media !== null && t.media > t.prazo ? 'atrasado' : '' %>"><%= t.texto %></td>
+                        <td><%= t.qtd %></td>
+                    </tr>
+                <% }) %>
+            </tbody>
+        </table>
+
+        <h2>Chamados</h2>
+        <table>
+            <thead>
+                <tr>
+                    <th>Protocolo</th>
+                    <th>Aberto em</th>
+                    <th>Servidor / setor</th>
+                    <th>Tipo</th>
+                    <th>Urgência</th>
+                    <th>Status</th>
+                    <th>Responsável</th>
+                    <th>Prazo</th>
+                    <th>Resolvido em</th>
+                    <th>Situação</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% chamados.forEach(function (c) { const situacao = p.situacaoPrazo(c); %>
+                    <tr>
+                        <td class="mono num"><%= c.protocolo %></td>
+                        <td class="num"><%= f.dataHora(c.created_at) %></td>
+                        <td><%= c.nome %><br><span style="color:#6b7280"><%= c.setor %></span></td>
+                        <td><%= rotulos.tipo[c.tipo] %></td>
+                        <td><%= rotulos.urgencia[c.urgencia] %></td>
+                        <td><%= rotulos.status[c.status] %></td>
+                        <td><%= c.tecnico_nome || '—' %></td>
+                        <td class="num"><%= f.dataHora(p.prazo(c)) %></td>
+                        <td class="num"><%= c.resolvido_em ? f.dataHora(c.resolvido_em) : '—' %></td>
+                        <td class="<%= ['prazo-atrasado', 'prazo-fora'].includes(situacao.classe) ? 'atrasado' : '' %>"><%= situacao.texto %></td>
+                    </tr>
+                <% }) %>
+                <% if (!chamados.length) { %>
+                    <tr><td colspan="10" style="text-align:center; padding: 20px; color:#6b7280">Nenhum chamado com estes filtros.</td></tr>
+                <% } %>
+            </tbody>
+        </table>
+
+        <footer>Prazos de atendimento: alta <%= p.PRAZO_HORAS.alta %>h, média <%= p.PRAZO_HORAS.media %>h e baixa <%= p.PRAZO_HORAS.baixa %>h, em horas corridas a partir da abertura.</footer>
+    </div>
+</body>
+</html>
