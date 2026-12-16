@@ -1,0 +1,82 @@
+// Equivalente aos $request->validate([...]) com as mensagens em português.
+import { z } from 'zod';
+import { STATUS, TIPOS, URGENCIAS } from './db.js';
+
+const obrigatorio = (campo: string, max: number, min = 1) =>
+  z
+    .string({ error: `O campo ${campo} é obrigatório.` })
+    .trim()
+    .min(1, `O campo ${campo} é obrigatório.`)
+    .min(min, `O campo ${campo} deve ter no mínimo ${min} caracteres.`)
+    .max(max, `O campo ${campo} deve ter no máximo ${max} caracteres.`);
+
+const opcao = <T extends readonly [string, ...string[]]>(valores: T, campo: string) =>
+  z.enum(valores, { error: `Selecione uma opção válida em ${campo}.` });
+
+export const novoChamadoSchema = z.object({
+  nome: obrigatorio('nome', 100),
+  setor: obrigatorio('secretaria/setor', 100),
+  telefone: obrigatorio('telefone/ramal', 20),
+  local: obrigatorio('local/sala', 100),
+  tipo: opcao(TIPOS, 'tipo do problema'),
+  descricao: obrigatorio('descrição', 2000, 10),
+  urgencia: opcao(URGENCIAS, 'urgência'),
+});
+
+export const respostaSchema = z.object({
+  mensagem: obrigatorio('resposta', 1000, 3),
+  status: opcao(STATUS, 'status'),
+});
+
+export const statusSchema = z.object({
+  status: opcao(STATUS, 'status'),
+});
+
+export const atribuicaoSchema = z.object({
+  // '' (Sem responsável) vira null
+  tecnico_id: z
+    .string()
+    .optional()
+    .transform((v) => (v ? Number(v) : null))
+    .refine((v) => v === null || Number.isInteger(v), 'Selecione um técnico válido.'),
+});
+
+export const cadastroSchema = z
+  .object({
+    name: obrigatorio('nome', 100),
+    email: z
+      .string({ error: 'O campo e-mail é obrigatório.' })
+      .trim()
+      .toLowerCase()
+      .min(1, 'O campo e-mail é obrigatório.')
+      .max(255, 'O campo e-mail deve ter no máximo 255 caracteres.')
+      .pipe(z.email('Informe um e-mail válido.')),
+    setor: obrigatorio('secretaria/setor', 100),
+    telefone: obrigatorio('telefone/ramal', 20),
+    matricula: obrigatorio('matrícula', 30),
+    password: z
+      .string({ error: 'O campo senha é obrigatório.' })
+      .min(1, 'O campo senha é obrigatório.')
+      .min(8, 'O campo senha deve ter no mínimo 8 caracteres.'),
+    password_confirmation: z.string().optional(),
+  })
+  .refine((d) => d.password === d.password_confirmation, {
+    message: 'A confirmação da senha não confere.',
+    path: ['password'],
+  });
+
+export const loginSchema = z.object({
+  email: z.string().trim().toLowerCase().min(1),
+  password: z.string().min(1),
+  remember: z.string().optional(),
+});
+
+/** Valida e devolve os dados, ou a lista de mensagens de erro ($errors->all()). */
+export function validar<S extends z.ZodType>(
+  schema: S,
+  dados: unknown,
+): { ok: true; dados: z.output<S> } | { ok: false; erros: string[] } {
+  const r = schema.safeParse(dados);
+  if (r.success) return { ok: true, dados: r.data };
+  return { ok: false, erros: r.error.issues.map((i) => i.message) };
+}

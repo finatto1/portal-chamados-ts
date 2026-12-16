@@ -1,0 +1,80 @@
+<%- include('../partials/topo', { titulo: 'Chamado ' + chamado.protocolo, classe: 'medio' }) %>
+    <a href="/ti" class="voltar">← Voltar ao painel</a>
+
+    <h1><%= chamado.protocolo %></h1>
+    <p>Aberto em <%= f.dataHora(chamado.created_at) %></p>
+
+    <%- include('../partials/sucesso') %>
+    <%- include('../partials/erros') %>
+
+    <div class="card">
+        <div>
+            <span class="badge status-<%= chamado.status %>"><%= f.status(chamado.status) %></span>
+            <span class="badge urgencia-<%= chamado.urgencia %>"><%= f.ucfirst(chamado.urgencia) %></span>
+        </div>
+
+        <dl>
+            <dt>Servidor</dt>
+            <dd><%= chamado.nome %></dd>
+
+            <dt>Secretaria/setor</dt>
+            <dd><%= chamado.setor %></dd>
+
+            <dt>Contato</dt>
+            <dd><%= chamado.telefone %> · <%= chamado.local %></dd>
+
+            <dt>Tipo do problema</dt>
+            <dd><%= f.ucfirst(chamado.tipo) %></dd>
+
+            <dt>Responsável</dt>
+            <dd><%= tecnicoNome || 'Sem responsável' %></dd>
+
+            <dt>Descrição</dt>
+            <dd><%= chamado.descricao %></dd>
+        </dl>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h3 class="subtitulo">Responsável</h3>
+
+        <form method="POST" action="/ti/chamados/<%= chamado.id %>/responsavel" class="form-linha">
+            <%- include('../partials/csrf') %>
+            <input type="hidden" name="_method" value="PATCH">
+            <select name="tecnico_id">
+                <%- include('../partials/select-tecnicos', { tecnicos, selecionado: chamado.tecnico_id }) %>
+            </select>
+            <button type="submit">Salvar</button>
+        </form>
+
+        <% if (chamado.tecnico_id !== usuario.id) { %>
+            <form method="POST" action="/ti/chamados/<%= chamado.id %>/responsavel">
+                <%- include('../partials/csrf') %>
+                <input type="hidden" name="_method" value="PATCH">
+                <input type="hidden" name="tecnico_id" value="<%= usuario.id %>">
+                <button type="submit">Assumir este chamado</button>
+            </form>
+        <% } %>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
+        <h3 class="subtitulo">Histórico</h3>
+        <%- include('../partials/historico', { chamado, historicos, mostrarAutor: true }) %>
+    </div>
+
+    <form method="POST" action="/ti/chamados/<%= chamado.id %>/respostas" class="card" style="margin-top: 20px;">
+        <%- include('../partials/csrf') %>
+        <h3 class="subtitulo">Responder</h3>
+
+        <label for="mensagem">Resposta para o servidor</label>
+        <textarea id="mensagem" name="mensagem" rows="4" required><%= old('mensagem') %></textarea>
+
+        <label for="status">Status do chamado</label>
+        <select id="status" name="status" required>
+            <% Object.entries({ aberto: 'Aberto', em_atendimento: 'Em atendimento', resolvido: 'Resolvido' }).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= old('status', chamado.status) === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <button type="submit">Registrar resposta</button>
+    </form>
+<%- include('../partials/rodape') %>

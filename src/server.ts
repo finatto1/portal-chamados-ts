@@ -1,0 +1,60 @@
+// bootstrap/app.php + routes/web.php
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import express, { type NextFunction, type Request, type Response } from 'express';
+import session from 'express-session';
+import { autenticado, carregarUsuario, perfil } from './http/auth.js';
+import { compartilharComViews, metodoPorCampo, verificarCsrf } from './http/sessao.js';
+import { authRoutes } from './routes/auth.js';
+import { chamadoRoutes } from './routes/chamados.js';
+import { painelRoutes } from './routes/painel.js';
+import * as formato from './views.js';
+
+const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const app = express();
+
+app.set('view engine', 'ejs');
+app.set('views', path.join(raiz, 'views'));
+app.locals.f = formato;
+
+app.use(express.static(path.join(raiz, 'public')));
+app.use(express.urlencoded({ extended: false }));
+app.use(
+  session({
+    secret: process.env.SESSION_SECRET ?? 'troque-este-segredo',
+    resave: false,
+    saveUninitialized: false,
+    cookie: { httpOnly: true, sameSite: 'lax' },
+    // Em produção, troque o MemoryStore por um store persistente (ex.: express-mysql-session)
+  }),
+);
+app.use(metodoPorCampo);
+app.use(compartilharComViews);
+app.use(verificarCsrf);
+app.use(carregarUsuario);
+
+app.get('/', (req, res) => res.redirect(req.user ? '/dashboard' : '/login'));
+app.get('/up', (_req, res) => res.send('ok'));
+
+app.use(authRoutes);
+
+// Depois do login, cada perfil vai para a sua área
+app.get('/dashboard', autenticado, (req, res) => res.redirect(req.user!.perfil === 'ti' ? '/ti' : '/meus-chamados'));
+
+// Área do servidor
+app.use(['/meus-chamados', '/chamados', '/consultar'], autenticado, perfil('servidor'));
+app.use(chamadoRoutes);
+
+// Área da TI
+app.use('/ti', autenticado, perfil('ti'));
+app.use(painelRoutes);
+
+app.use((_req, res) => res.status(404).render('erro', { titulo: 'Não encontrado', mensagem: 'Página não encontrada.' }));
+
+app.use((err: unknown, _req: Request, res: Response, _next: NextFunction) => {
+  console.error(err);
+  res.status(500).render('erro', { titulo: 'Erro', mensagem: 'Ocorreu um erro inesperado.' });
+});
+
+const porta = Number(process.env.PORT ?? 3000);
+app.listen(porta, () => console.log(`Portal de Chamados em http://localhost:${porta}`));

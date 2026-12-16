@@ -1,0 +1,118 @@
+<%- include('../partials/topo', { titulo: 'Painel da TI', classe: 'wide' }) %>
+    <h1>Painel da TI</h1>
+    <p>Acompanhe e atenda os chamados abertos pelos servidores.</p>
+
+    <%- include('../partials/sucesso') %>
+
+    <div class="stats">
+        <div class="stat-card"><span><%= total %></span><span>Total</span></div>
+        <div class="stat-card"><span><%= abertos %></span><span>Abertos</span></div>
+        <div class="stat-card"><span><%= emAtendimento %></span><span>Em atendimento</span></div>
+        <div class="stat-card"><span><%= resolvidos %></span><span>Resolvidos</span></div>
+    </div>
+
+    <form method="GET" action="/ti" class="toolbar">
+        <input type="search" name="busca" value="<%= query.busca || '' %>" placeholder="Pesquisar por protocolo, nome ou setor...">
+
+        <select name="status">
+            <option value="">Todos os status</option>
+            <option value="aberto" <%= query.status === 'aberto' ? 'selected' : '' %>>Aberto</option>
+            <option value="em_atendimento" <%= query.status === 'em_atendimento' ? 'selected' : '' %>>Em atendimento</option>
+            <option value="resolvido" <%= query.status === 'resolvido' ? 'selected' : '' %>>Resolvido</option>
+        </select>
+
+        <select name="responsavel">
+            <option value="">Todos os responsáveis</option>
+            <option value="meus" <%= query.responsavel === 'meus' ? 'selected' : '' %>>Meus chamados</option>
+            <option value="sem" <%= query.responsavel === 'sem' ? 'selected' : '' %>>Sem responsável</option>
+            <% tecnicos.forEach(function (t) { %>
+                <option value="<%= t.id %>" <%= String(t.id) === query.responsavel ? 'selected' : '' %>><%= t.name %></option>
+            <% }) %>
+        </select>
+
+        <label class="campo-data">
+            <span>De</span>
+            <input type="date" name="de" value="<%= query.de || '' %>" max="<%= query.ate || '' %>">
+        </label>
+
+        <label class="campo-data">
+            <span>Até</span>
+            <input type="date" name="ate" value="<%= query.ate || '' %>" min="<%= query.de || '' %>">
+        </label>
+
+        <select name="ordem" aria-label="Ordenar">
+            <option value="">Mais recentes primeiro</option>
+            <option value="antigos" <%= query.ordem === 'antigos' ? 'selected' : '' %>>Mais antigos primeiro</option>
+            <option value="prioridade" <%= query.ordem === 'prioridade' ? 'selected' : '' %>>Por prioridade</option>
+        </select>
+
+        <div class="toolbar-acoes">
+            <button type="submit">Filtrar</button>
+            <% if (['busca', 'status', 'responsavel', 'de', 'ate', 'ordem'].some((k) => query[k])) { %>
+                <a href="/ti" class="limpar">Limpar</a>
+            <% } %>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Protocolo</th>
+                    <th>Servidor</th>
+                    <th>Problema</th>
+                    <th>Urgência</th>
+                    <th>Status</th>
+                    <th>Responsável</th>
+                    <th>Aberto em</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% chamados.forEach(function (chamado) { %>
+                    <tr>
+                        <td>
+                            <a href="/ti/chamados/<%= chamado.id %>"><%= chamado.protocolo %></a>
+                        </td>
+                        <td>
+                            <strong><%= chamado.nome %></strong><br>
+                            <small><%= chamado.setor %> · <%= chamado.local %><br><%= chamado.telefone %></small>
+                        </td>
+                        <td>
+                            <strong><%= f.ucfirst(chamado.tipo) %></strong><br>
+                            <small><%= f.limitar(chamado.descricao, 80) %></small>
+                        </td>
+                        <td>
+                            <span class="badge urgencia-<%= chamado.urgencia %>"><%= f.ucfirst(chamado.urgencia) %></span>
+                        </td>
+                        <td>
+                            <form method="POST" action="/ti/chamados/<%= chamado.id %>/status">
+                                <%- include('../partials/csrf') %>
+                                <input type="hidden" name="_method" value="PATCH">
+                                <select name="status" class="status-select status-<%= chamado.status %>" onchange="this.form.submit()">
+                                    <option value="aberto" <%= chamado.status === 'aberto' ? 'selected' : '' %>>Aberto</option>
+                                    <option value="em_atendimento" <%= chamado.status === 'em_atendimento' ? 'selected' : '' %>>Em atendimento</option>
+                                    <option value="resolvido" <%= chamado.status === 'resolvido' ? 'selected' : '' %>>Resolvido</option>
+                                </select>
+                            </form>
+                        </td>
+                        <td>
+                            <form method="POST" action="/ti/chamados/<%= chamado.id %>/responsavel">
+                                <%- include('../partials/csrf') %>
+                                <input type="hidden" name="_method" value="PATCH">
+                                <select name="tecnico_id" class="responsavel-select" onchange="this.form.submit()">
+                                    <%- include('../partials/select-tecnicos', { tecnicos, selecionado: chamado.tecnico_id }) %>
+                                </select>
+                            </form>
+                        </td>
+                        <td><%= f.dataHora(chamado.created_at) %></td>
+                    </tr>
+                <% }) %>
+                <% if (!chamados.length) { %>
+                    <tr>
+                        <td colspan="7" class="vazio">Nenhum chamado encontrado.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+<%- include('../partials/rodape') %>

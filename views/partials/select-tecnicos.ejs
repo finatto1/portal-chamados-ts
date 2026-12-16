@@ -1,0 +1,4 @@
+<option value="">Sem responsável</option>
+<% tecnicos.forEach(function (t) { %>
+    <option value="<%= t.id %>" <%= selecionado === t.id ? 'selected' : '' %>><%= t.name %></option>
+<% }) %>

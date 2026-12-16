@@ -1,0 +1,10 @@
+<% if (erros.length) { %>
+    <div class="alert-error">
+        <strong>Corrija os campos abaixo:</strong>
+        <ul>
+            <% erros.forEach(function (erro) { %>
+                <li><%= erro %></li>
+            <% }) %>
+        </ul>
+    </div>
+<% } %>

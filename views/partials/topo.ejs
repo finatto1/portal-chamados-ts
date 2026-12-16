@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><%= typeof titulo !== 'undefined' ? titulo : 'Portal de Chamados' %></title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@600;700&display=swap">
+    <link rel="stylesheet" href="/css/portal.css">
+</head>
+<body>
+    <% if (usuario) {
+        const iniciais = usuario.name.split(' ').filter(Boolean).slice(0, 2).map((p) => p[0].toUpperCase()).join('');
+        const ativo = (...prefixos) => prefixos.some((p) => caminho.startsWith(p)) ? 'class="ativo"' : '';
+    %>
+        <header class="topo">
+            <div class="topo-conteudo">
+                <a href="/dashboard" class="marca">
+                    <span class="marca-icone"><%- include('icone') %></span>
+                    <span>
+                        Portal de Chamados
+                        <small><%= usuario.perfil === 'ti' ? 'Equipe de TI' : 'Área do servidor' %></small>
+                    </span>
+                </a>
+
+                <nav>
+                    <% if (usuario.perfil === 'ti') { %>
+                        <a href="/ti" <%- ativo('/ti') %>>Painel</a>
+                    <% } else { %>
+                        <a href="/chamados/novo" <%- ativo('/chamados') %>>Novo chamado</a>
+                        <a href="/meus-chamados" <%- ativo('/meus-chamados', '/consultar') %>>Meus chamados</a>
+                    <% } %>
+
+                    <span class="usuario">
+                        <span class="avatar"><%= iniciais %></span>
+                        <span><%= usuario.name %></span>
+                    </span>
+
+                    <form method="POST" action="/logout">
+                        <%- include('csrf') %>
+                        <button type="submit">Sair</button>
+                    </form>
+                </nav>
+            </div>
+        </header>
+    <% } %>
+
+    <main class="container <%= typeof classe !== 'undefined' ? classe : '' %>">

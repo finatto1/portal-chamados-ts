@@ -1,0 +1,22 @@
+<ul class="timeline">
+    <li class="tl-item">
+        <span class="tl-dot tl-status"></span>
+        <div>
+            <small><%= f.dataHora(chamado.created_at) %> · Sistema</small>
+            <span class="tl-texto">Chamado aberto.</span>
+        </div>
+    </li>
+
+    <% historicos.forEach(function (h) { %>
+        <li class="tl-item">
+            <span class="tl-dot tl-<%= h.tipo %>"></span>
+            <div>
+                <small>
+                    <%= f.dataHora(h.created_at) %> ·
+                    <% if (h.tipo !== 'resposta') { %>Sistema<% } else if (mostrarAutor) { %><%= h.autor || 'Equipe de TI' %><% } else { %>Equipe de TI<% } %>
+                </small>
+                <span class="tl-texto"><%= h.mensagem %></span>
+            </div>
+        </li>
+    <% }) %>
+</ul>

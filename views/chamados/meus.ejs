@@ -1,0 +1,41 @@
+<%- include('../partials/topo', { titulo: 'Meus chamados', classe: 'medio' }) %>
+    <h1>Meus chamados</h1>
+    <p>Acompanhe os chamados que você abriu.</p>
+
+    <a href="/chamados/novo" class="btn">Abrir novo chamado</a>
+
+    <div class="table-wrap" style="margin-top: 20px;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Protocolo</th>
+                    <th>Problema</th>
+                    <th>Urgência</th>
+                    <th>Status</th>
+                    <th>Aberto em</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% chamados.forEach(function (chamado) { %>
+                    <tr>
+                        <td>
+                            <a href="/consultar?protocolo=<%= encodeURIComponent(chamado.protocolo) %>"><%= chamado.protocolo %></a>
+                        </td>
+                        <td>
+                            <strong><%= f.ucfirst(chamado.tipo) %></strong><br>
+                            <small><%= f.limitar(chamado.descricao, 60) %></small>
+                        </td>
+                        <td><span class="badge urgencia-<%= chamado.urgencia %>"><%= f.ucfirst(chamado.urgencia) %></span></td>
+                        <td><span class="badge status-<%= chamado.status %>"><%= f.status(chamado.status) %></span></td>
+                        <td><%= f.dataHora(chamado.created_at) %></td>
+                    </tr>
+                <% }) %>
+                <% if (!chamados.length) { %>
+                    <tr>
+                        <td colspan="5" class="vazio">Você ainda não abriu nenhum chamado.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+<%- include('../partials/rodape') %>

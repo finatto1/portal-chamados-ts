@@ -1,0 +1,59 @@
+<%- include('../partials/topo', { titulo: 'Consultar chamado' }) %>
+    <h1>Consultar chamado</h1>
+    <p>Digite o número do protocolo para acompanhar o atendimento.</p>
+
+    <form method="GET" action="/consultar" class="card">
+        <label for="protocolo">Número do protocolo</label>
+        <input type="text" id="protocolo" name="protocolo" value="<%= protocolo %>" placeholder="Ex.: CH-2026-A1B2C3" required>
+
+        <button type="submit">Consultar</button>
+    </form>
+
+    <% if (naoEncontrado) { %>
+        <div class="alert-error" style="margin-top: 20px;">
+            Nenhum chamado encontrado com o protocolo <strong><%= protocolo %></strong>. Confira o número e tente novamente.
+        </div>
+    <% } %>
+
+    <% if (chamado) {
+        const etapas = [['aberto', 'Aberto'], ['em_atendimento', 'Em atendimento'], ['resolvido', 'Resolvido']];
+        const atual = etapas.findIndex(([chave]) => chave === chamado.status);
+    %>
+        <div class="card" style="margin-top: 20px;">
+            <div class="protocolo"><%= chamado.protocolo %></div>
+
+            <div class="etapas">
+                <% etapas.forEach(function ([, rotulo], i) { %>
+                    <div class="etapa <%= i <= atual ? 'ativa' : '' %>">
+                        <span class="bolinha"><%= i + 1 %></span>
+                        <span><%= rotulo %></span>
+                    </div>
+                <% }) %>
+            </div>
+
+            <dl>
+                <dt>Servidor</dt>
+                <dd><%= chamado.nome %> (<%= chamado.setor %>)</dd>
+
+                <dt>Tipo / Urgência</dt>
+                <dd><%= f.ucfirst(chamado.tipo) %> · <%= f.ucfirst(chamado.urgencia) %></dd>
+
+                <dt>Responsável</dt>
+                <dd><%= chamado.tecnico_nome || 'Aguardando atribuição' %></dd>
+
+                <dt>Descrição</dt>
+                <dd><%= chamado.descricao %></dd>
+
+                <dt>Aberto em</dt>
+                <dd><%= f.dataHora(chamado.created_at) %></dd>
+
+                <dt>Última atualização</dt>
+                <dd><%= f.dataHora(chamado.updated_at) %></dd>
+            </dl>
+            <h3 class="subtitulo">Andamento</h3>
+            <%- include('../partials/historico', { chamado, historicos, mostrarAutor: false }) %>
+        </div>
+    <% } %>
+
+    <p class="link-extra"><a href="/chamados/novo">Abrir um novo chamado</a></p>
+<%- include('../partials/rodape') %>

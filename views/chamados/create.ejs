@@ -1,0 +1,42 @@
+<%- include('../partials/topo', { titulo: 'Abrir chamado' }) %>
+    <h1>Portal de Chamados da TI</h1>
+    <p>Descreva o problema e a equipe de TI entrará em contato.</p>
+
+    <%- include('../partials/erros') %>
+
+    <form method="POST" action="/chamados" class="card">
+        <%- include('../partials/csrf') %>
+
+        <label for="nome">Nome do servidor</label>
+        <input type="text" id="nome" name="nome" value="<%= old('nome', usuario.name) %>" required>
+
+        <label for="setor">Secretaria/setor</label>
+        <input type="text" id="setor" name="setor" value="<%= old('setor', usuario.setor) %>" required>
+
+        <label for="telefone">Telefone ou ramal</label>
+        <input type="text" id="telefone" name="telefone" value="<%= old('telefone', usuario.telefone) %>" required>
+
+        <label for="local">Local/sala</label>
+        <input type="text" id="local" name="local" value="<%= old('local') %>" required>
+
+        <label for="tipo">Tipo do problema</label>
+        <select id="tipo" name="tipo" required>
+            <option value="">Selecione...</option>
+            <% Object.entries({ computador: 'Computador', impressora: 'Impressora', internet: 'Internet', sistema: 'Sistema', email: 'E-mail', outros: 'Outros' }).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= old('tipo') === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <label for="urgencia">Urgência</label>
+        <select id="urgencia" name="urgencia" required>
+            <% Object.entries({ baixa: 'Baixa', media: 'Média', alta: 'Alta' }).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= old('urgencia', 'media') === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <label for="descricao">Descrição do problema</label>
+        <textarea id="descricao" name="descricao" rows="5" required><%= old('descricao') %></textarea>
+
+        <button type="submit">Abrir chamado</button>
+    </form>
+<%- include('../partials/rodape') %>

@@ -1,0 +1,30 @@
+<%- include('../partials/topo', { titulo: 'Chamado ' + chamado.protocolo }) %>
+    <h1>Chamado registrado</h1>
+    <p>Guarde o número do protocolo para acompanhar o atendimento.</p>
+
+    <div class="card">
+        <div class="protocolo"><%= chamado.protocolo %></div>
+
+        <dl>
+            <dt>Status</dt>
+            <dd><%= f.status(chamado.status) %></dd>
+
+            <dt>Servidor</dt>
+            <dd><%= chamado.nome %> (<%= chamado.setor %>)</dd>
+
+            <dt>Contato</dt>
+            <dd><%= chamado.telefone %> · <%= chamado.local %></dd>
+
+            <dt>Tipo / Urgência</dt>
+            <dd><%= f.ucfirst(chamado.tipo) %> · <%= f.ucfirst(chamado.urgencia) %></dd>
+
+            <dt>Descrição</dt>
+            <dd><%= chamado.descricao %></dd>
+
+            <dt>Aberto em</dt>
+            <dd><%= f.dataHora(chamado.created_at) %></dd>
+        </dl>
+        <a href="/consultar?protocolo=<%= encodeURIComponent(chamado.protocolo) %>" class="btn">Acompanhar andamento</a>
+        <a href="/chamados/novo" class="btn">Abrir novo chamado</a>
+    </div>
+<%- include('../partials/rodape') %>
