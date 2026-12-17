@@ -1,0 +1,33 @@
+<%# Navegação entre páginas. Espera paginador (src/paginacao.ts). %>
+<% if (paginador.total > 0) { %>
+    <nav class="paginacao" aria-label="Páginas da lista">
+        <span class="paginacao-info">Mostrando <%= paginador.primeiro %>–<%= paginador.ultimo %> de <%= paginador.total %></span>
+
+        <% if (paginador.ultima > 1) { %>
+            <div class="paginacao-links">
+                <% if (paginador.atual === 1) { %>
+                    <span class="paginacao-seta" aria-disabled="true">← Anterior</span>
+                <% } else { %>
+                    <a href="<%= paginador.url(paginador.atual - 1) %>" class="paginacao-seta" rel="prev">← Anterior</a>
+                <% } %>
+
+                <% paginador.paginas.forEach(function (pagina, i) { %>
+                    <% if (i > 0 && pagina - paginador.paginas[i - 1] > 1) { %>
+                        <span class="paginacao-reticencias">…</span>
+                    <% } %>
+                    <% if (pagina === paginador.atual) { %>
+                        <span class="paginacao-numero" aria-current="page"><%= pagina %></span>
+                    <% } else { %>
+                        <a href="<%= paginador.url(pagina) %>" class="paginacao-numero"><%= pagina %></a>
+                    <% } %>
+                <% }) %>
+
+                <% if (paginador.atual < paginador.ultima) { %>
+                    <a href="<%= paginador.url(paginador.atual + 1) %>" class="paginacao-seta" rel="next">Próxima →</a>
+                <% } else { %>
+                    <span class="paginacao-seta" aria-disabled="true">Próxima →</span>
+                <% } %>
+            </div>
+        <% } %>
+    </nav>
+<% } %>

@@ -1,0 +1,74 @@
+<%- include('../partials/topo', { titulo: 'Equipamento ' + equipamento.patrimonio, classe: 'medio' }) %>
+    <a href="/ti/equipamentos" class="voltar">← Voltar aos equipamentos</a>
+
+    <div class="titulo-acoes">
+        <div>
+            <h1><%= equipamento.descricao %></h1>
+            <p>Patrimônio <span class="patrimonio patrimonio-grande"><%= equipamento.patrimonio %></span></p>
+        </div>
+        <a href="/ti/equipamentos/<%= equipamento.id %>/editar" class="btn btn-secundario">Editar</a>
+    </div>
+
+    <%- include('../partials/sucesso') %>
+
+    <div class="card">
+        <dl>
+            <dt>Tipo</dt>
+            <dd><%= tipoLegivel %></dd>
+
+            <dt>Situação</dt>
+            <dd><%= equipamento.ativo ? 'Em uso' : 'Desativado' %></dd>
+
+            <dt>Secretaria/setor</dt>
+            <dd><%= equipamento.setor || '—' %></dd>
+
+            <dt>Local/sala</dt>
+            <dd><%= equipamento.local || '—' %></dd>
+
+            <% if (equipamento.observacoes) { %>
+                <dt>Observações</dt>
+                <dd><%= equipamento.observacoes %></dd>
+            <% } %>
+
+            <dt>Chamados</dt>
+            <dd><%= paginador.total %> <%= paginador.total === 1 ? 'chamado' : 'chamados' %> ligados a este equipamento</dd>
+        </dl>
+    </div>
+
+    <h3 class="subtitulo" style="margin-top: 28px;">Histórico de chamados</h3>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Protocolo</th>
+                    <th>Aberto em</th>
+                    <th>Problema</th>
+                    <th>Status</th>
+                    <th>Responsável</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% chamados.forEach(function (c) { %>
+                    <tr>
+                        <td><a href="/ti/chamados/<%= c.id %>"><%= c.protocolo %></a></td>
+                        <td><%= f.dataHora(c.created_at) %></td>
+                        <td>
+                            <strong><%= f.ucfirst(c.tipo) %></strong><br>
+                            <small><%= f.limitar(c.descricao, 70) %></small>
+                        </td>
+                        <td><span class="badge status-<%= c.status %>"><%= f.status(c.status) %></span></td>
+                        <td><%= c.tecnico_nome || '—' %></td>
+                    </tr>
+                <% }) %>
+                <% if (!chamados.length) { %>
+                    <tr>
+                        <td colspan="5" class="vazio">Nenhum chamado ligado a este equipamento ainda.</td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <%- include('../partials/paginacao', { paginador }) %>
+<%- include('../partials/rodape') %>

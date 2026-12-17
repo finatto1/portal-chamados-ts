@@ -8,13 +8,25 @@ export const PERFIS = ['servidor', 'ti'] as const;
 export const TIPOS = ['computador', 'impressora', 'internet', 'sistema', 'email', 'outros'] as const;
 export const URGENCIAS = ['baixa', 'media', 'alta'] as const;
 export const STATUS = ['aberto', 'em_atendimento', 'resolvido'] as const;
-export const TIPOS_HISTORICO = ['resposta', 'status', 'atribuicao'] as const;
+export const TIPOS_HISTORICO = ['resposta', 'status', 'atribuicao', 'equipamento', 'abertura'] as const;
+export const TIPOS_EQUIPAMENTO = ['computador', 'notebook', 'impressora', 'monitor', 'rede', 'telefone', 'outros'] as const;
 
 export type Perfil = (typeof PERFIS)[number];
 export type TipoProblema = (typeof TIPOS)[number];
 export type Urgencia = (typeof URGENCIAS)[number];
 export type Status = (typeof STATUS)[number];
 export type TipoHistorico = (typeof TIPOS_HISTORICO)[number];
+export type TipoEquipamento = (typeof TIPOS_EQUIPAMENTO)[number];
+
+export const ROTULO_TIPO_EQUIPAMENTO: Record<TipoEquipamento, string> = {
+  computador: 'Computador',
+  notebook: 'Notebook',
+  impressora: 'Impressora',
+  monitor: 'Monitor',
+  rede: 'Rede (roteador/switch)',
+  telefone: 'Telefone',
+  outros: 'Outros',
+};
 
 export const ROTULO_STATUS: Record<Status, string> = {
   aberto: 'Aberto',
@@ -51,6 +63,30 @@ interface ChamadosTable {
   urgencia: Generated<Urgencia>;
   status: Generated<Status>;
   resolvido_em: Date | null;
+  equipamento_id: number | null;
+  created_at: Date | null;
+  updated_at: Date | null;
+}
+
+interface EquipamentosTable {
+  id: Generated<number>;
+  patrimonio: string; // número da etiqueta
+  tipo: TipoEquipamento;
+  descricao: string; // marca e modelo
+  setor: string | null;
+  local: string | null;
+  ativo: Generated<number>; // tinyint(1): 1 = em uso
+  observacoes: string | null;
+  created_at: Date | null;
+  updated_at: Date | null;
+}
+
+interface RespostasProntasTable {
+  id: Generated<number>;
+  titulo: string;
+  texto: string;
+  tipo: TipoProblema | null; // null = geral
+  user_id: number | null;
   created_at: Date | null;
   updated_at: Date | null;
 }
@@ -82,12 +118,16 @@ export interface Database {
   chamados: ChamadosTable;
   chamado_historicos: ChamadoHistoricosTable;
   chamado_anexos: ChamadoAnexosTable;
+  equipamentos: EquipamentosTable;
+  respostas_prontas: RespostasProntasTable;
 }
 
 export type User = Selectable<UsersTable>;
 export type Chamado = Selectable<ChamadosTable>;
 export type ChamadoHistorico = Selectable<ChamadoHistoricosTable>;
 export type ChamadoAnexo = Selectable<ChamadoAnexosTable>;
+export type Equipamento = Selectable<EquipamentosTable>;
+export type RespostaPronta = Selectable<RespostasProntasTable>;
 export type Transaction = Trx<Database>;
 
 export const db = new Kysely<Database>({

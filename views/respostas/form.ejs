@@ -1,0 +1,36 @@
+<% const editando = resposta !== null; const r = resposta || {}; %>
+<%- include('../partials/topo', { titulo: editando ? 'Editar resposta pronta' : 'Nova resposta pronta', classe: 'medio' }) %>
+    <a href="/ti/respostas-prontas" class="voltar">← Voltar às respostas prontas</a>
+
+    <h1><%= editando ? 'Editar resposta pronta' : 'Nova resposta pronta' %></h1>
+
+    <%- include('../partials/erros') %>
+
+    <form method="POST" action="<%= editando ? '/ti/respostas-prontas/' + r.id : '/ti/respostas-prontas' %>" class="card">
+        <%- include('../partials/csrf') %>
+        <% if (editando) { %><input type="hidden" name="_method" value="PUT"><% } %>
+
+        <label for="titulo">Título</label>
+        <input type="text" id="titulo" name="titulo" value="<%= old('titulo', r.titulo || '') %>" maxlength="100" placeholder="Ex.: Toner trocado" required>
+
+        <label for="tipo">Aparece primeiro nos chamados de</label>
+        <select id="tipo" name="tipo">
+            <option value="">Todos os tipos (resposta geral)</option>
+            <% Object.entries(tipos).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= old('tipo', r.tipo || '') === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <label for="texto">Texto</label>
+        <textarea id="texto" name="texto" rows="5" maxlength="1000" required><%= old('texto', r.texto || '') %></textarea>
+
+        <div class="variaveis">
+            <span>Pode usar no texto (trocado na hora de responder):</span>
+            <% Object.entries(variaveis).forEach(function ([variavel, descricao], i, todas) { %>
+                <code title="<%= descricao %>"><%= variavel %></code> <%= descricao %><%= i < todas.length - 1 ? ' · ' : '' %>
+            <% }) %>
+        </div>
+
+        <button type="submit"><%= editando ? 'Salvar alterações' : 'Cadastrar' %></button>
+    </form>
+<%- include('../partials/rodape') %>

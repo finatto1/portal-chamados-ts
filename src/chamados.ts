@@ -37,8 +37,9 @@ export function chamadosComTecnico() {
   return db
     .selectFrom('chamados as c')
     .leftJoin('users as t', 't.id', 'c.tecnico_id')
+    .leftJoin('equipamentos as e', 'e.id', 'c.equipamento_id')
     .selectAll('c')
-    .select('t.name as tecnico_nome');
+    .select(['t.name as tecnico_nome', 'e.patrimonio as equipamento_patrimonio', 'e.descricao as equipamento_descricao']);
 }
 
 export function tecnicos() {

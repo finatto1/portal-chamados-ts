@@ -41,6 +41,11 @@
                 <dt>Responsável</dt>
                 <dd><%= chamado.tecnico_nome || 'Aguardando atribuição' %></dd>
 
+                <% if (chamado.equipamento_patrimonio) { %>
+                    <dt>Equipamento</dt>
+                    <dd><%= chamado.equipamento_descricao %> · patrimônio <%= chamado.equipamento_patrimonio %></dd>
+                <% } %>
+
                 <% if (chamado.resolvido_em) { %>
                     <dt>Resolvido em</dt>
                     <dd><%= f.dataHora(chamado.resolvido_em) %></dd>

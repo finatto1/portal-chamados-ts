@@ -1,6 +1,6 @@
 // Equivalente aos $request->validate([...]) com as mensagens em português.
 import { z } from 'zod';
-import { STATUS, TIPOS, URGENCIAS } from './db.js';
+import { STATUS, TIPOS, TIPOS_EQUIPAMENTO, URGENCIAS } from './db.js';
 
 const obrigatorio = (campo: string, max: number, min = 1) =>
   z
@@ -21,6 +21,44 @@ export const novoChamadoSchema = z.object({
   tipo: opcao(TIPOS, 'tipo do problema'),
   descricao: obrigatorio('descrição', 2000, 10),
   urgencia: opcao(URGENCIAS, 'urgência'),
+  patrimonio: z
+    .string()
+    .trim()
+    .max(30, 'O campo nº de patrimônio deve ter no máximo 30 caracteres.')
+    .optional()
+    .transform((v) => v || null),
+});
+
+/** Campo de texto opcional: vazio vira null. */
+const opcional = (campo: string, max: number) =>
+  z
+    .string()
+    .trim()
+    .max(max, `O campo ${campo} deve ter no máximo ${max} caracteres.`)
+    .optional()
+    .transform((v) => v || null);
+
+export const equipamentoSchema = z.object({
+  patrimonio: obrigatorio('nº de patrimônio', 30),
+  tipo: opcao(TIPOS_EQUIPAMENTO, 'tipo'),
+  descricao: obrigatorio('descrição (marca/modelo)', 150),
+  setor: opcional('secretaria/setor', 100),
+  local: opcional('local/sala', 100),
+  observacoes: opcional('observações', 1000),
+  // Checkbox: o hidden manda "0" e, marcado, também "1" (chega como array)
+  ativo: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => ((Array.isArray(v) ? v.includes('1') : v === '1') ? 1 : 0)),
+});
+
+export const respostaProntaSchema = z.object({
+  titulo: obrigatorio('título', 100),
+  texto: obrigatorio('texto', 1000, 10),
+  tipo: z
+    .union([z.literal(''), opcao(TIPOS, 'tipo de problema')])
+    .optional()
+    .transform((v) => v || null),
 });
 
 export const respostaSchema = z.object({

@@ -26,7 +26,10 @@
 
                 <nav>
                     <% if (usuario.perfil === 'ti') { %>
-                        <a href="/ti" <%- ativo('/ti') %>>Painel</a>
+                        <a href="/ti" <%- caminho === '/ti' || (ativo('/ti/chamados', '/ti/relatorio') && caminho !== '/ti/chamados/novo') ? 'class="ativo"' : '' %>>Painel</a>
+                        <a href="/ti/chamados/novo" <%- caminho === '/ti/chamados/novo' ? 'class="ativo"' : '' %>>Novo chamado</a>
+                        <a href="/ti/equipamentos" <%- ativo('/ti/equipamentos') %>>Equipamentos</a>
+                        <a href="/ti/respostas-prontas" <%- ativo('/ti/respostas-prontas') %>>Respostas prontas</a>
                     <% } else { %>
                         <a href="/chamados/novo" <%- ativo('/chamados') %>>Novo chamado</a>
                         <a href="/meus-chamados" <%- ativo('/meus-chamados', '/consultar') %>>Meus chamados</a>

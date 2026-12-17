@@ -1,0 +1,47 @@
+<% const editando = equipamento !== null; const e = equipamento || { ativo: 1 }; %>
+<%- include('../partials/topo', { titulo: editando ? 'Editar ' + e.patrimonio : 'Cadastrar equipamento', classe: 'medio' }) %>
+    <a href="<%= editando ? '/ti/equipamentos/' + e.id : '/ti/equipamentos' %>" class="voltar">← Voltar</a>
+
+    <h1><%= editando ? 'Editar equipamento' : 'Cadastrar equipamento' %></h1>
+    <p>O número de patrimônio é o da etiqueta colada no equipamento.</p>
+
+    <%- include('../partials/erros') %>
+
+    <form method="POST" action="<%= editando ? '/ti/equipamentos/' + e.id : '/ti/equipamentos' %>" class="card">
+        <%- include('../partials/csrf') %>
+        <% if (editando) { %><input type="hidden" name="_method" value="PUT"><% } %>
+
+        <label for="patrimonio">Nº de patrimônio</label>
+        <input type="text" id="patrimonio" name="patrimonio" value="<%= old('patrimonio', e.patrimonio || '') %>" maxlength="30" required>
+
+        <label for="tipo">Tipo</label>
+        <select id="tipo" name="tipo" required>
+            <option value="">Selecione...</option>
+            <% Object.entries(tipos).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= old('tipo', e.tipo || '') === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <label for="descricao">Descrição (marca e modelo)</label>
+        <input type="text" id="descricao" name="descricao" value="<%= old('descricao', e.descricao || '') %>" maxlength="150" placeholder="Ex.: Impressora HP LaserJet M402" required>
+
+        <label for="setor">Secretaria/setor <small>(opcional)</small></label>
+        <input type="text" id="setor" name="setor" value="<%= old('setor', e.setor || '') %>" maxlength="100">
+
+        <label for="local">Local/sala <small>(opcional)</small></label>
+        <input type="text" id="local" name="local" value="<%= old('local', e.local || '') %>" maxlength="100">
+
+        <label for="observacoes">Observações <small>(opcional)</small></label>
+        <textarea id="observacoes" name="observacoes" rows="3" maxlength="1000"><%= old('observacoes', e.observacoes || '') %></textarea>
+
+        <%# Depois de um erro, vale o que foi enviado; senão, o valor salvo (novo = em uso) %>
+        <% const ativoAntigo = old('ativo', '__nenhum__'); const ativo = ativoAntigo === '__nenhum__' ? e.ativo === 1 : [].concat(ativoAntigo).includes('1'); %>
+        <label class="check">
+            <input type="hidden" name="ativo" value="0">
+            <input type="checkbox" name="ativo" value="1" <%= ativo ? 'checked' : '' %>>
+            Em uso <small>(desmarque quando o equipamento for baixado; o histórico de chamados continua)</small>
+        </label>
+
+        <button type="submit"><%= editando ? 'Salvar alterações' : 'Cadastrar' %></button>
+    </form>
+<%- include('../partials/rodape') %>

@@ -64,7 +64,7 @@ export function compartilharComViews(req: Request, res: Response, next: NextFunc
 }
 
 /** Rotas que recebem formulário com arquivo (multipart). */
-const ROTAS_COM_ARQUIVO = ['/chamados'];
+const ROTAS_COM_ARQUIVO = ['/chamados', '/ti/chamados'];
 
 /** Middleware VerifyCsrfToken. */
 export function verificarCsrf(req: Request, res: Response, next: NextFunction): void {
