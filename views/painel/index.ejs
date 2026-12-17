@@ -68,7 +68,7 @@
 
         <div class="toolbar-acoes">
             <button type="submit">Filtrar</button>
-            <% if (['busca', 'status', 'responsavel', 'de', 'ate', 'ordem'].some((k) => query[k])) { %>
+            <% if (['busca', 'status', 'responsavel', 'de', 'ate', 'ordem', 'coluna'].some((k) => query[k])) { %>
                 <a href="/ti" class="limpar">Limpar</a>
             <% } %>
         </div>
@@ -76,7 +76,7 @@
 
     <% const filtrosUrl = new URLSearchParams(Object.entries(query).filter(([, v]) => typeof v === 'string')).toString(); %>
     <div class="exportar">
-        <span><%= chamados.length %> <%= chamados.length === 1 ? 'chamado' : 'chamados' %> na lista</span>
+        <span><%= paginador.total %> <%= paginador.total === 1 ? 'chamado' : 'chamados' %> na lista</span>
         <a href="/ti/relatorio.csv<%= filtrosUrl ? '?' + filtrosUrl : '' %>" class="btn btn-secundario">Exportar planilha (CSV)</a>
         <a href="/ti/relatorio<%= filtrosUrl ? '?' + filtrosUrl : '' %>" class="btn btn-secundario" target="_blank">Relatório para PDF</a>
     </div>
@@ -84,31 +84,20 @@
     <%- include('graficos') %>
 
     <div class="table-wrap">
-        <table data-ordenavel>
+        <%# Cabeçalhos que ordenam a tabela (no servidor, valendo para todas as páginas) %>
+        <table>
             <thead>
                 <tr>
-                    <th class="col-id"><button type="button" data-coluna="id" data-tipo="numero" data-primeira="desc">ID</button></th>
-                    <th><button type="button" data-coluna="protocolo" data-primeira="asc">Protocolo</button></th>
-                    <th><button type="button" data-coluna="servidor" data-primeira="asc">Servidor</button></th>
-                    <th><button type="button" data-coluna="problema" data-primeira="asc">Problema</button></th>
-                    <th><button type="button" data-coluna="urgencia" data-tipo="numero" data-primeira="desc">Urgência</button></th>
-                    <th><button type="button" data-coluna="status" data-tipo="numero" data-primeira="asc">Status</button></th>
-                    <th><button type="button" data-coluna="responsavel" data-primeira="asc">Responsável</button></th>
-                    <th><button type="button" data-coluna="aberto" data-tipo="numero" data-primeira="desc">Aberto em / prazo</button></th>
+                    <% cabecalhos.forEach(function (c) { %>
+                        <th class="<%= c.coluna === 'id' ? 'col-id' : '' %>" <% if (c.ariaSort) { %>aria-sort="<%= c.ariaSort %>"<% } %>>
+                            <a href="<%= c.url %>" class="ordenar"><%= c.rotulo %></a>
+                        </th>
+                    <% }) %>
                 </tr>
             </thead>
             <tbody>
                 <% chamados.forEach(function (chamado) { const situacao = p.situacaoPrazo(chamado); %>
-                    <%# Valores usados para ordenar pelo cabeçalho (public/js/ordenar-tabela.js) %>
-                    <tr class="<%= p.atrasado(chamado) ? 'linha-atrasada' : '' %>"
-                        data-id="<%= chamado.id %>"
-                        data-protocolo="<%= chamado.protocolo %>"
-                        data-servidor="<%= chamado.nome %>"
-                        data-problema="<%= chamado.tipo %>"
-                        data-urgencia="<%= { baixa: 1, media: 2, alta: 3 }[chamado.urgencia] ?? 0 %>"
-                        data-status="<%= { aberto: 1, em_atendimento: 2, resolvido: 3 }[chamado.status] ?? 0 %>"
-                        data-responsavel="<%= chamado.tecnico_nome ?? '' %>"
-                        data-aberto="<%= chamado.created_at ? Math.floor(chamado.created_at.getTime() / 1000) : '' %>">
+                    <tr class="<%= p.atrasado(chamado) ? 'linha-atrasada' : '' %>">
                         <td class="col-id">#<%= chamado.id %></td>
                         <td>
                             <a href="/ti/chamados/<%= chamado.id %>"><%= chamado.protocolo %></a>
@@ -120,6 +109,9 @@
                         <td>
                             <strong><%= f.ucfirst(chamado.tipo) %></strong><br>
                             <small><%= f.limitar(chamado.descricao, 80) %></small>
+                            <% if (chamado.equipamento_patrimonio) { %>
+                                <a href="/ti/equipamentos/<%= chamado.equipamento_id %>" class="patrimonio"><%= chamado.equipamento_patrimonio %></a>
+                            <% } %>
                         </td>
                         <td>
                             <span class="badge urgencia-<%= chamado.urgencia %>"><%= f.ucfirst(chamado.urgencia) %></span>
@@ -158,5 +150,5 @@
             </tbody>
         </table>
     </div>
-<script src="/js/ordenar-tabela.js" defer></script>
+    <%- include('../partials/paginacao', { paginador }) %>
 <%- include('../partials/rodape') %>

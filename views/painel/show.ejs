@@ -71,6 +71,40 @@
     </div>
 
     <div class="card" style="margin-top: 20px;">
+        <h3 class="subtitulo">Equipamento</h3>
+
+        <% if (equipamento) { %>
+            <p class="equipamento-atual">
+                <a href="/ti/equipamentos/<%= equipamento.id %>" class="patrimonio patrimonio-grande"><%= equipamento.patrimonio %></a>
+                <span>
+                    <strong><%= equipamento.descricao %></strong><br>
+                    <small>
+                        <%= equipamento.setor || 'Sem setor' %>
+                        · <%= chamadosDoEquipamento %> <%= chamadosDoEquipamento === 1 ? 'chamado' : 'chamados' %> com este equipamento
+                    </small>
+                </span>
+            </p>
+        <% } else { %>
+            <p class="ajuda">Nenhum equipamento ligado. Informe o patrimônio para acompanhar quais equipamentos dão mais problema.</p>
+        <% } %>
+
+        <form method="POST" action="/ti/chamados/<%= chamado.id %>/equipamento" class="form-linha">
+            <%- include('../partials/csrf') %>
+            <input type="hidden" name="_method" value="PATCH">
+            <input type="text" name="patrimonio" list="lista-equipamentos" maxlength="30"
+                   value="<%= old('patrimonio', equipamento ? equipamento.patrimonio : '') %>"
+                   placeholder="Nº de patrimônio" aria-label="Nº de patrimônio">
+            <datalist id="lista-equipamentos">
+                <% equipamentos.forEach(function (e) { %>
+                    <option value="<%= e.patrimonio %>"><%= e.descricao %><%= e.setor ? ' · ' + e.setor : '' %></option>
+                <% }) %>
+            </datalist>
+            <button type="submit"><%= equipamento ? 'Trocar' : 'Ligar' %></button>
+        </form>
+        <small class="ajuda">Para desligar, apague o número e salve. <a href="/ti/equipamentos/novo">Cadastrar equipamento novo</a></small>
+    </div>
+
+    <div class="card" style="margin-top: 20px;">
         <h3 class="subtitulo">Histórico</h3>
         <%- include('../partials/historico', { chamado, historicos, mostrarAutor: true }) %>
     </div>
@@ -78,6 +112,33 @@
     <form method="POST" action="/ti/chamados/<%= chamado.id %>/respostas" class="card" style="margin-top: 20px;">
         <%- include('../partials/csrf') %>
         <h3 class="subtitulo">Responder</h3>
+
+        <% if (respostasDoTipo.length || respostasGerais.length) { %>
+            <label for="resposta-pronta">Resposta pronta <small>(opcional)</small></label>
+            <%# Valores trocados no texto ao inserir: {nome}, {protocolo}, {local}, {tecnico} %>
+            <select id="resposta-pronta"
+                    data-nome="<%= chamado.nome %>"
+                    data-protocolo="<%= chamado.protocolo %>"
+                    data-local="<%= chamado.local %>"
+                    data-tecnico="<%= usuario.name %>">
+                <option value="">Escolha um texto para inserir na resposta...</option>
+                <% if (respostasDoTipo.length) { %>
+                    <optgroup label="Para <%= chamado.tipo %>">
+                        <% respostasDoTipo.forEach(function (r) { %>
+                            <option value="<%= r.id %>" data-texto="<%= r.texto %>"><%= r.titulo %></option>
+                        <% }) %>
+                    </optgroup>
+                <% } %>
+                <% if (respostasGerais.length) { %>
+                    <optgroup label="<%= respostasDoTipo.length ? 'Outras' : 'Respostas prontas' %>">
+                        <% respostasGerais.forEach(function (r) { %>
+                            <option value="<%= r.id %>" data-texto="<%= r.texto %>"><%= r.titulo %></option>
+                        <% }) %>
+                    </optgroup>
+                <% } %>
+            </select>
+            <small class="ajuda"><a href="/ti/respostas-prontas">Gerenciar respostas prontas</a></small>
+        <% } %>
 
         <label for="mensagem">Resposta para o servidor</label>
         <textarea id="mensagem" name="mensagem" rows="4" required><%= old('mensagem') %></textarea>
@@ -91,4 +152,26 @@
 
         <button type="submit">Registrar resposta</button>
     </form>
+
+    <script>
+        // Insere a resposta pronta escolhida no texto, trocando {nome}, {protocolo}, {local} e {tecnico}
+        (function () {
+            const escolha = document.getElementById('resposta-pronta');
+            const mensagem = document.getElementById('mensagem');
+            if (!escolha) return;
+
+            escolha.addEventListener('change', function () {
+                const opcao = escolha.selectedOptions[0];
+                if (!opcao || !opcao.dataset.texto) return;
+
+                const texto = opcao.dataset.texto.replace(/\{(nome|protocolo|local|tecnico)\}/g, (_, campo) => escolha.dataset[campo] || '');
+
+                // Texto vazio: substitui; já escrito: acrescenta no fim
+                mensagem.value = mensagem.value.trim() === '' ? texto : mensagem.value.replace(/\s+$/, '') + '\n\n' + texto;
+                mensagem.focus();
+                mensagem.setSelectionRange(mensagem.value.length, mensagem.value.length);
+                escolha.value = '';
+            });
+        })();
+    </script>
 <%- include('../partials/rodape') %>

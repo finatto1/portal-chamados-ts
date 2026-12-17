@@ -18,6 +18,11 @@
             <dt>Tipo / Urgência</dt>
             <dd><%= f.ucfirst(chamado.tipo) %> · <%= f.ucfirst(chamado.urgencia) %></dd>
 
+            <% if (chamado.equipamento_patrimonio) { %>
+                <dt>Equipamento</dt>
+                <dd><%= chamado.equipamento_descricao %> · patrimônio <%= chamado.equipamento_patrimonio %></dd>
+            <% } %>
+
             <dt>Descrição</dt>
             <dd><%= chamado.descricao %></dd>
 

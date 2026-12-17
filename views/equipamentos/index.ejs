@@ -1,0 +1,83 @@
+<%- include('../partials/topo', { titulo: 'Equipamentos', classe: 'wide' }) %>
+    <div class="titulo-acoes">
+        <div>
+            <h1>Equipamentos</h1>
+            <p>Inventário por número de patrimônio. Os que mais tiveram chamados aparecem primeiro.</p>
+        </div>
+        <a href="/ti/equipamentos/novo" class="btn">Cadastrar equipamento</a>
+    </div>
+
+    <%- include('../partials/sucesso') %>
+
+    <form method="GET" action="/ti/equipamentos" class="toolbar toolbar-simples">
+        <input type="search" name="busca" value="<%= query.busca || '' %>" placeholder="Pesquisar por patrimônio, modelo, setor ou local...">
+
+        <select name="tipo" aria-label="Tipo">
+            <option value="">Todos os tipos</option>
+            <% Object.entries(tipos).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= query.tipo === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <select name="situacao" aria-label="Situação">
+            <option value="">Em uso</option>
+            <option value="inativos" <%= query.situacao === 'inativos' ? 'selected' : '' %>>Desativados</option>
+            <option value="todos" <%= query.situacao === 'todos' ? 'selected' : '' %>>Todos</option>
+        </select>
+
+        <select name="ordem" aria-label="Ordenar">
+            <option value="">Mais chamados primeiro</option>
+            <option value="recentes" <%= query.ordem === 'recentes' ? 'selected' : '' %>>Chamado mais recente</option>
+            <option value="patrimonio" <%= query.ordem === 'patrimonio' ? 'selected' : '' %>>Nº de patrimônio</option>
+        </select>
+
+        <div class="toolbar-acoes">
+            <button type="submit">Filtrar</button>
+            <% if (['busca', 'tipo', 'situacao', 'ordem'].some((k) => query[k])) { %>
+                <a href="/ti/equipamentos" class="limpar">Limpar</a>
+            <% } %>
+        </div>
+    </form>
+
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    <th>Patrimônio</th>
+                    <th>Equipamento</th>
+                    <th>Setor / local</th>
+                    <th>Chamados</th>
+                    <th>Último chamado</th>
+                </tr>
+            </thead>
+            <tbody>
+                <% equipamentos.forEach(function (e) { %>
+                    <tr>
+                        <td><a href="/ti/equipamentos/<%= e.id %>" class="patrimonio patrimonio-grande"><%= e.patrimonio %></a></td>
+                        <td>
+                            <strong><%= e.descricao %></strong><br>
+                            <small><%= tipos[e.tipo] || e.tipo %></small>
+                            <% if (!e.ativo) { %><span class="badge badge-neutro">Desativado</span><% } %>
+                        </td>
+                        <td>
+                            <%= e.setor || '—' %><br>
+                            <small><%= e.local || '' %></small>
+                        </td>
+                        <td><span class="contagem <%= e.chamados_count >= 3 ? 'contagem-alta' : '' %>"><%= e.chamados_count %></span></td>
+                        <td><%= e.ultimo_chamado ? f.dataHora(new Date(e.ultimo_chamado)).slice(0, 10) : '—' %></td>
+                    </tr>
+                <% }) %>
+                <% if (!equipamentos.length) { %>
+                    <tr>
+                        <td colspan="5" class="vazio">
+                            Nenhum equipamento encontrado.
+                            <a href="/ti/equipamentos/novo">Cadastrar o primeiro</a>
+                        </td>
+                    </tr>
+                <% } %>
+            </tbody>
+        </table>
+    </div>
+
+    <%- include('../partials/paginacao', { paginador }) %>
+<%- include('../partials/rodape') %>

@@ -7,6 +7,8 @@ import { autenticado, carregarUsuario, perfil } from './http/auth.js';
 import { compartilharComViews, metodoPorCampo, verificarCsrf } from './http/sessao.js';
 import { authRoutes } from './routes/auth.js';
 import { chamadoRoutes } from './routes/chamados.js';
+import { equipamentoRoutes } from './routes/equipamentos.js';
+import { respostaRoutes } from './routes/respostas.js';
 import { painelRoutes } from './routes/painel.js';
 import { exibirAnexo, tamanhoLegivel } from './anexos.js';
 import * as prazos from './prazos.js';
@@ -54,6 +56,8 @@ app.use(chamadoRoutes);
 // Área da TI
 app.use('/ti', autenticado, perfil('ti'));
 app.use(painelRoutes);
+app.use(equipamentoRoutes);
+app.use(respostaRoutes);
 
 app.use((_req, res) => res.status(404).render('erro', { titulo: 'Não encontrado', mensagem: 'Página não encontrada.' }));
 

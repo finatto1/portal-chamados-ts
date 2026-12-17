@@ -1,13 +1,38 @@
+<% const paraTi = locals.paraTi === true; %>
 <%- include('../partials/topo', { titulo: 'Abrir chamado' }) %>
-    <h1>Portal de Chamados da TI</h1>
-    <p>Descreva o problema e a equipe de TI entrará em contato.</p>
+    <% if (paraTi) { %>
+        <a href="/ti" class="voltar">← Voltar ao painel</a>
+        <h1>Abrir chamado</h1>
+        <p>Para você mesmo ou em nome de um servidor que ligou ou veio até a TI.</p>
+    <% } else { %>
+        <h1>Portal de Chamados da TI</h1>
+        <p>Descreva o problema e a equipe de TI entrará em contato.</p>
+    <% } %>
 
     <%- include('../partials/erros') %>
 
-    <form method="POST" action="/chamados" class="card" enctype="multipart/form-data">
+    <form method="POST" action="<%= paraTi ? '/ti/chamados' : '/chamados' %>" class="card" enctype="multipart/form-data">
         <%- include('../partials/csrf') %>
 
-        <label for="nome">Nome do servidor</label>
+        <% if (paraTi) { %>
+            <%# Escolher um servidor preenche nome/setor/telefone e o chamado aparece em "Meus chamados" dele %>
+            <label for="solicitante_id">Solicitante</label>
+            <select id="solicitante_id" name="solicitante_id"
+                    data-nome="<%= usuario.name %>" data-setor="<%= usuario.setor || '' %>" data-telefone="<%= usuario.telefone || '' %>">
+                <option value="">Eu mesmo (<%= usuario.name %>)</option>
+                <optgroup label="Em nome de um servidor">
+                    <% servidores.forEach(function (s) { %>
+                        <option value="<%= s.id %>" data-nome="<%= s.name %>" data-setor="<%= s.setor || '' %>" data-telefone="<%= s.telefone || '' %>"
+                                <%= String(old('solicitante_id')) === String(s.id) ? 'selected' : '' %>>
+                            <%= s.name %><%= s.setor ? ' · ' + s.setor : '' %>
+                        </option>
+                    <% }) %>
+                </optgroup>
+            </select>
+            <small class="ajuda">Em nome de um servidor, ele acompanha o chamado em "Meus chamados", como se tivesse aberto.</small>
+        <% } %>
+
+        <label for="nome"><%= paraTi ? 'Nome do solicitante' : 'Nome do servidor' %></label>
         <input type="text" id="nome" name="nome" value="<%= old('nome', usuario.name) %>" required>
 
         <label for="setor">Secretaria/setor</label>
@@ -18,6 +43,9 @@
 
         <label for="local">Local/sala</label>
         <input type="text" id="local" name="local" value="<%= old('local') %>" required>
+
+        <label for="patrimonio">Nº de patrimônio do equipamento <small>(opcional)</small></label>
+        <input type="text" id="patrimonio" name="patrimonio" value="<%= old('patrimonio') %>" maxlength="30" placeholder="Número da etiqueta colada no computador, impressora...">
 
         <label for="tipo">Tipo do problema</label>
         <select id="tipo" name="tipo" required>
@@ -47,6 +75,18 @@
 
         <button type="submit">Abrir chamado</button>
     </form>
+
+    <% if (paraTi) { %>
+        <script>
+            // Ao trocar o solicitante, preenche nome, setor e telefone com os dados da conta escolhida
+            document.getElementById('solicitante_id').addEventListener('change', function () {
+                const origem = this.selectedOptions[0].value ? this.selectedOptions[0] : this;
+                ['nome', 'setor', 'telefone'].forEach((campo) => {
+                    document.getElementById(campo).value = origem.dataset[campo] || '';
+                });
+            });
+        </script>
+    <% } %>
 
     <script>
         // Mostra miniaturas das imagens escolhidas antes de enviar

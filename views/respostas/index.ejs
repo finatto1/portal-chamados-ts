@@ -1,0 +1,50 @@
+<%- include('../partials/topo', { titulo: 'Respostas prontas', classe: 'medio' }) %>
+    <div class="titulo-acoes">
+        <div>
+            <h1>Respostas prontas</h1>
+            <p>Textos padrão para responder mais rápido. Aparecem no chamado, em "Responder".</p>
+        </div>
+        <a href="/ti/respostas-prontas/novo" class="btn">Nova resposta</a>
+    </div>
+
+    <%- include('../partials/sucesso') %>
+
+    <% grupos.forEach(function ([tipo, respostas]) { %>
+        <h3 class="subtitulo grupo-respostas"><%= tipo === '' ? 'Gerais (todos os chamados)' : 'Para ' + (tipos[tipo] || tipo).toLowerCase() %></h3>
+
+        <div class="respostas">
+            <% respostas.forEach(function (r) { %>
+                <article class="card resposta">
+                    <div class="resposta-topo">
+                        <strong><%= r.titulo %></strong>
+                        <div class="resposta-acoes">
+                            <a href="/ti/respostas-prontas/<%= r.id %>/editar">Editar</a>
+                            <form method="POST" action="/ti/respostas-prontas/<%= r.id %>" data-confirmar="<%= r.titulo %>">
+                                <%- include('../partials/csrf') %>
+                                <input type="hidden" name="_method" value="DELETE">
+                                <button type="submit" class="link-perigo">Excluir</button>
+                            </form>
+                        </div>
+                    </div>
+                    <p><%= r.texto %></p>
+                </article>
+            <% }) %>
+        </div>
+    <% }) %>
+
+    <% if (!grupos.length) { %>
+        <div class="card vazio">
+            Nenhuma resposta pronta ainda.
+            <a href="/ti/respostas-prontas/novo">Criar a primeira</a>
+        </div>
+    <% } %>
+
+    <script>
+        // Confirma antes de excluir (o título vem de data-, sem montar JS com texto do usuário)
+        document.querySelectorAll('form[data-confirmar]').forEach(function (form) {
+            form.addEventListener('submit', function (e) {
+                if (!confirm('Excluir a resposta pronta "' + form.dataset.confirmar + '"?')) e.preventDefault();
+            });
+        });
+    </script>
+<%- include('../partials/rodape') %>
