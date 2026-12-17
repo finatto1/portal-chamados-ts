@@ -883,6 +883,14 @@ th {
     white-space: nowrap;
 }
 
+/* Coluna do ID do chamado: estreita, em fonte mono */
+td.col-id {
+    font-family: var(--fonte-mono);
+    font-size: 12px;
+    color: var(--suave);
+    white-space: nowrap;
+}
+
 /* Cabeçalhos da tabela que ordenam ao clicar */
 th button[data-coluna] {
     all: unset;

@@ -87,6 +87,7 @@
         <table data-ordenavel>
             <thead>
                 <tr>
+                    <th class="col-id"><button type="button" data-coluna="id" data-tipo="numero" data-primeira="desc">ID</button></th>
                     <th><button type="button" data-coluna="protocolo" data-primeira="asc">Protocolo</button></th>
                     <th><button type="button" data-coluna="servidor" data-primeira="asc">Servidor</button></th>
                     <th><button type="button" data-coluna="problema" data-primeira="asc">Problema</button></th>
@@ -100,6 +101,7 @@
                 <% chamados.forEach(function (chamado) { const situacao = p.situacaoPrazo(chamado); %>
                     <%# Valores usados para ordenar pelo cabeçalho (public/js/ordenar-tabela.js) %>
                     <tr class="<%= p.atrasado(chamado) ? 'linha-atrasada' : '' %>"
+                        data-id="<%= chamado.id %>"
                         data-protocolo="<%= chamado.protocolo %>"
                         data-servidor="<%= chamado.nome %>"
                         data-problema="<%= chamado.tipo %>"
@@ -107,6 +109,7 @@
                         data-status="<%= { aberto: 1, em_atendimento: 2, resolvido: 3 }[chamado.status] ?? 0 %>"
                         data-responsavel="<%= chamado.tecnico_nome ?? '' %>"
                         data-aberto="<%= chamado.created_at ? Math.floor(chamado.created_at.getTime() / 1000) : '' %>">
+                        <td class="col-id">#<%= chamado.id %></td>
                         <td>
                             <a href="/ti/chamados/<%= chamado.id %>"><%= chamado.protocolo %></a>
                         </td>
@@ -149,7 +152,7 @@
                 <% }) %>
                 <% if (!chamados.length) { %>
                     <tr>
-                        <td colspan="7" class="vazio">Nenhum chamado encontrado.</td>
+                        <td colspan="8" class="vazio">Nenhum chamado encontrado.</td>
                     </tr>
                 <% } %>
             </tbody>
