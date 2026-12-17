@@ -17,6 +17,8 @@ declare module 'express-session' {
     csrf: string;
     intended: string;
     flash: Flash;
+    artigosVistos: number[]; // conta uma visualização por sessão
+    artigosAvaliados: Record<number, 'sim' | 'nao'>; // "Isso resolveu?" uma vez por sessão
   }
 }
 

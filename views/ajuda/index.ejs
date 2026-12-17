@@ -1,0 +1,52 @@
+<%- include('../partials/topo', { titulo: 'Ajuda', classe: 'medio' }) %>
+    <% const qs = (extra) => { const p = new URLSearchParams(Object.entries({ busca, ...extra }).filter(([, v]) => v)); const s = p.toString(); return '/ajuda' + (s ? '?' + s : ''); }; %>
+    <h1>Central de ajuda</h1>
+    <p>Muitos problemas se resolvem em poucos minutos. Pesquise antes de abrir um chamado.</p>
+
+    <form method="GET" action="/ajuda" class="busca-ajuda">
+        <input type="search" name="busca" value="<%= busca %>" placeholder="Descreva o problema. Ex.: impressora não imprime" aria-label="Pesquisar na ajuda" autofocus>
+        <% if (tipo) { %><input type="hidden" name="tipo" value="<%= tipo %>"><% } %>
+        <button type="submit">Pesquisar</button>
+    </form>
+
+    <nav class="filtro-chips" aria-label="Filtrar por tipo de problema">
+        <a href="<%= qs({}) %>" class="chip <%= !tipo ? 'chip-ativo' : '' %>">Todos</a>
+        <% Object.entries(tipos).forEach(function ([valor, rotulo]) { %>
+            <a href="<%= qs({ tipo: valor }) %>" class="chip <%= tipo === valor ? 'chip-ativo' : '' %>"><%= rotulo %></a>
+        <% }) %>
+    </nav>
+
+    <% if (busca !== '') { %>
+        <p class="resultado-info">
+            <%= artigos.length %> <%= artigos.length === 1 ? 'artigo encontrado' : 'artigos encontrados' %> para "<%= busca %>"
+        </p>
+    <% } %>
+
+    <div class="lista-artigos">
+        <% artigos.forEach(function (artigo) { %>
+            <a href="/ajuda/<%= artigo.id %>" class="card artigo-item">
+                <span class="artigo-tipo"><%= artigo.tipo ? (tipos[artigo.tipo] || artigo.tipo) : 'Geral' %></span>
+                <strong><%= artigo.titulo %></strong>
+                <small><%= resumo(artigo) %></small>
+            </a>
+        <% }) %>
+        <% if (!artigos.length) { %>
+            <div class="card vazio">
+                Nenhum artigo encontrado<%= busca !== '' ? ' para essa busca' : '' %>.
+                <% if (usuario.perfil === 'ti') { %>
+                    <a href="/ti/artigos/novo">Escrever um artigo</a>
+                <% } else { %>
+                    <a href="/chamados/novo">Abrir um chamado</a>
+                <% } %>
+            </div>
+        <% } %>
+    </div>
+
+    <% if (usuario.perfil !== 'ti') { %>
+        <div class="card ajuda-chamado">
+            <strong>Não encontrou o que precisava?</strong>
+            <span>A equipe de TI resolve para você.</span>
+            <a href="/chamados/novo" class="btn">Abrir chamado</a>
+        </div>
+    <% } %>
+<%- include('../partials/rodape') %>

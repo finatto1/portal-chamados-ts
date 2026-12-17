@@ -1,0 +1,58 @@
+<%- include('../partials/topo', { titulo: artigo.titulo, classe: 'medio' }) %>
+    <a href="/ajuda" class="voltar">← Voltar à ajuda</a>
+
+    <%- include('../partials/sucesso') %>
+
+    <article class="card artigo">
+        <span class="artigo-tipo"><%= artigo.tipo ? (tipos[artigo.tipo] || artigo.tipo) : 'Geral' %></span>
+        <% if (!artigo.publicado) { %><span class="badge badge-neutro">Rascunho: só a TI vê</span><% } %>
+
+        <h1><%= artigo.titulo %></h1>
+
+        <%# Texto escapado; as quebras de linha aparecem pelo CSS (white-space: pre-line) %>
+        <div class="artigo-texto"><%= artigo.conteudo %></div>
+
+        <small class="artigo-rodape">Atualizado em <%= f.dataHora(artigo.updated_at).slice(0, 10) %></small>
+
+        <% if (usuario.perfil === 'ti') { %>
+            <div class="artigo-ti">
+                <span><%= artigo.visualizacoes %> acessos · <%= artigo.util_sim %> resolveu · <%= artigo.util_nao %> não resolveu</span>
+                <a href="/ti/artigos/<%= artigo.id %>/editar" class="btn btn-secundario">Editar artigo</a>
+            </div>
+        <% } %>
+    </article>
+
+    <% if (artigo.publicado) { %>
+        <div class="card avaliar-artigo">
+            <% if (avaliado === 'sim') { %>
+                <strong>Que bom que resolveu!</strong>
+                <span>Obrigado por avisar. Isso ajuda a TI a melhorar os artigos.</span>
+            <% } else if (avaliado === 'nao') { %>
+                <strong>Obrigado por avisar.</strong>
+                <span>Vamos melhorar este artigo. Enquanto isso, a equipe de TI pode ajudar.</span>
+                <% if (usuario.perfil !== 'ti') { %>
+                    <a href="/chamados/novo<%= artigo.tipo ? '?tipo=' + artigo.tipo : '' %>" class="btn">Abrir chamado</a>
+                <% } %>
+            <% } else { %>
+                <strong>Isso resolveu o seu problema?</strong>
+                <form method="POST" action="/ajuda/<%= artigo.id %>/avaliar" class="avaliar-botoes">
+                    <%- include('../partials/csrf') %>
+                    <button type="submit" name="util" value="sim">Sim, resolveu</button>
+                    <button type="submit" name="util" value="nao" class="btn-secundario">Não resolveu</button>
+                </form>
+            <% } %>
+        </div>
+    <% } %>
+
+    <% if (relacionados.length) { %>
+        <h3 class="subtitulo" style="margin-top: 28px;">Veja também</h3>
+        <div class="lista-artigos">
+            <% relacionados.forEach(function (r) { %>
+                <a href="/ajuda/<%= r.id %>" class="card artigo-item">
+                    <strong><%= r.titulo %></strong>
+                    <small><%= resumo(r, 100) %></small>
+                </a>
+            <% }) %>
+        </div>
+    <% } %>
+<%- include('../partials/rodape') %>

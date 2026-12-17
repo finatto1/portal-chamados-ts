@@ -30,9 +30,11 @@
                         <a href="/ti/chamados/novo" <%- caminho === '/ti/chamados/novo' ? 'class="ativo"' : '' %>>Novo chamado</a>
                         <a href="/ti/equipamentos" <%- ativo('/ti/equipamentos') %>>Equipamentos</a>
                         <a href="/ti/respostas-prontas" <%- ativo('/ti/respostas-prontas') %>>Respostas prontas</a>
+                        <a href="/ti/artigos" <%- ativo('/ti/artigos', '/ajuda') %>>Base de conhecimento</a>
                     <% } else { %>
                         <a href="/chamados/novo" <%- ativo('/chamados') %>>Novo chamado</a>
                         <a href="/meus-chamados" <%- ativo('/meus-chamados', '/consultar') %>>Meus chamados</a>
+                        <a href="/ajuda" <%- ativo('/ajuda') %>>Ajuda</a>
                     <% } %>
 
                     <span class="usuario">

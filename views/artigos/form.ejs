@@ -1,0 +1,45 @@
+<% const editando = artigo !== null; const a = artigo || { publicado: 1 }; %>
+<%- include('../partials/topo', { titulo: editando ? 'Editar artigo' : 'Novo artigo', classe: 'medio' }) %>
+    <a href="<%= editando ? '/ajuda/' + a.id : '/ti/artigos' %>" class="voltar">← Voltar</a>
+
+    <h1><%= editando ? 'Editar artigo' : 'Novo artigo' %></h1>
+    <p>Escreva como se estivesse explicando por telefone: passos curtos e numerados.</p>
+
+    <%- include('../partials/erros') %>
+
+    <form method="POST" action="<%= editando ? '/ti/artigos/' + a.id : '/ti/artigos' %>" class="card">
+        <%- include('../partials/csrf') %>
+        <% if (editando) { %><input type="hidden" name="_method" value="PUT"><% } %>
+
+        <label for="titulo">Título</label>
+        <input type="text" id="titulo" name="titulo" value="<%= old('titulo', a.titulo || '') %>" maxlength="150"
+               placeholder="Ex.: Impressora não imprime ou o documento fica parado na fila" required>
+
+        <label for="tipo">Tipo de problema</label>
+        <select id="tipo" name="tipo">
+            <option value="">Geral (vale para todos)</option>
+            <% Object.entries(tipos).forEach(function ([valor, rotulo]) { %>
+                <option value="<%= valor %>" <%= old('tipo', a.tipo || '') === valor ? 'selected' : '' %>><%= rotulo %></option>
+            <% }) %>
+        </select>
+
+        <label for="palavras_chave">Palavras-chave <small>(opcional)</small></label>
+        <input type="text" id="palavras_chave" name="palavras_chave" value="<%= old('palavras_chave', a.palavras_chave || '') %>" maxlength="255"
+               placeholder="Ex.: impressora, fila, travada, papel, toner">
+        <small class="ajuda">Palavras que o servidor costuma usar ao descrever o problema, separadas por vírgula. Ajudam o artigo a aparecer como sugestão.</small>
+
+        <label for="conteudo">Texto do artigo</label>
+        <textarea id="conteudo" name="conteudo" rows="14" maxlength="10000" required><%= old('conteudo', a.conteudo || '') %></textarea>
+        <small class="ajuda">As quebras de linha são mantidas. Use "1." "2." para passos e "-" para listas.</small>
+
+        <%# Depois de um erro, vale o que foi enviado; senão, o valor salvo (novo = publicado) %>
+        <% const enviado = old('publicado', '__nenhum__'); const publicado = enviado === '__nenhum__' ? a.publicado === 1 : [].concat(enviado).includes('1'); %>
+        <label class="check">
+            <input type="hidden" name="publicado" value="0">
+            <input type="checkbox" name="publicado" value="1" <%= publicado ? 'checked' : '' %>>
+            Publicado <small>(desmarcado fica como rascunho: só a TI vê)</small>
+        </label>
+
+        <button type="submit"><%= editando ? 'Salvar alterações' : 'Publicar artigo' %></button>
+    </form>
+<%- include('../partials/rodape') %>

@@ -6,7 +6,8 @@ const obrigatorio = (campo: string, max: number, min = 1) =>
   z
     .string({ error: `O campo ${campo} é obrigatório.` })
     .trim()
-    .min(1, `O campo ${campo} é obrigatório.`)
+    // abort: campo vazio mostra só "obrigatório", como no Laravel (sem repetir o mínimo)
+    .min(1, { error: `O campo ${campo} é obrigatório.`, abort: true })
     .min(min, `O campo ${campo} deve ter no mínimo ${min} caracteres.`)
     .max(max, `O campo ${campo} deve ter no máximo ${max} caracteres.`);
 
@@ -47,6 +48,21 @@ export const equipamentoSchema = z.object({
   observacoes: opcional('observações', 1000),
   // Checkbox: o hidden manda "0" e, marcado, também "1" (chega como array)
   ativo: z
+    .union([z.string(), z.array(z.string())])
+    .optional()
+    .transform((v) => ((Array.isArray(v) ? v.includes('1') : v === '1') ? 1 : 0)),
+});
+
+export const artigoSchema = z.object({
+  titulo: obrigatorio('título', 150),
+  tipo: z
+    .union([z.literal(''), opcao(TIPOS, 'tipo de problema')])
+    .optional()
+    .transform((v) => v || null),
+  palavras_chave: opcional('palavras-chave', 255),
+  conteudo: obrigatorio('texto do artigo', 10000, 20),
+  // Checkbox: o hidden manda "0" e, marcado, também "1" (chega como array)
+  publicado: z
     .union([z.string(), z.array(z.string())])
     .optional()
     .transform((v) => ((Array.isArray(v) ? v.includes('1') : v === '1') ? 1 : 0)),

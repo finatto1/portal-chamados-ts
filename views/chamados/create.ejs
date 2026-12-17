@@ -51,7 +51,7 @@
         <select id="tipo" name="tipo" required>
             <option value="">Selecione...</option>
             <% Object.entries({ computador: 'Computador', impressora: 'Impressora', internet: 'Internet', sistema: 'Sistema', email: 'E-mail', outros: 'Outros' }).forEach(function ([valor, rotulo]) { %>
-                <option value="<%= valor %>" <%= old('tipo') === valor ? 'selected' : '' %>><%= rotulo %></option>
+                <option value="<%= valor %>" <%= old('tipo', query.tipo || '') === valor ? 'selected' : '' %>><%= rotulo %></option>
             <% }) %>
         </select>
 
@@ -64,6 +64,13 @@
 
         <label for="descricao">Descrição do problema</label>
         <textarea id="descricao" name="descricao" rows="5" required><%= old('descricao') %></textarea>
+
+        <%# Sugestões da base de conhecimento enquanto a descrição é digitada %>
+        <div class="sugestoes" id="sugestoes" data-url="/ajuda/sugestoes" aria-live="polite" hidden>
+            <strong>Antes de enviar, veja se isto resolve:</strong>
+            <ul></ul>
+            <small>Os artigos abrem em outra aba; o que você escreveu aqui continua salvo.</small>
+        </div>
 
         <label for="fotos">Fotos ou prints <small>(opcional)</small></label>
         <label class="upload" for="fotos">
@@ -87,6 +94,54 @@
             });
         </script>
     <% } %>
+
+    <script>
+        // Sugere artigos da base de conhecimento conforme o problema é descrito
+        (function () {
+            const caixa = document.getElementById('sugestoes');
+            const lista = caixa.querySelector('ul');
+            const descricao = document.getElementById('descricao');
+            const tipo = document.getElementById('tipo');
+            let espera, ultimaBusca = '';
+
+            function buscar() {
+                const texto = descricao.value.trim();
+                const chave = texto + '|' + tipo.value;
+                if (chave === ultimaBusca) return;
+                ultimaBusca = chave;
+
+                if (texto.length < 8) { caixa.hidden = true; return; }
+
+                const url = caixa.dataset.url + '?' + new URLSearchParams({ texto: texto, tipo: tipo.value });
+                fetch(url, { headers: { Accept: 'application/json' } })
+                    .then((r) => (r.ok ? r.json() : []))
+                    .then(function (artigos) {
+                        lista.replaceChildren();
+                        artigos.forEach(function (a) {
+                            const item = document.createElement('li');
+                            const link = document.createElement('a');
+                            link.href = a.url;
+                            link.target = '_blank';
+                            link.rel = 'noopener';
+                            link.textContent = a.titulo;
+                            const resumo = document.createElement('small');
+                            resumo.textContent = a.resumo;
+                            item.append(link, resumo);
+                            lista.append(item);
+                        });
+                        caixa.hidden = artigos.length === 0;
+                    })
+                    .catch(function () { caixa.hidden = true; });
+            }
+
+            descricao.addEventListener('input', function () {
+                clearTimeout(espera);
+                espera = setTimeout(buscar, 400);
+            });
+            tipo.addEventListener('change', buscar);
+            if (descricao.value.trim()) buscar();
+        })();
+    </script>
 
     <script>
         // Mostra miniaturas das imagens escolhidas antes de enviar

@@ -91,6 +91,21 @@ interface RespostasProntasTable {
   updated_at: Date | null;
 }
 
+interface ArtigosTable {
+  id: Generated<number>;
+  titulo: string;
+  tipo: TipoProblema | null; // null = geral
+  palavras_chave: string | null; // ajudam a sugerir o artigo
+  conteudo: string;
+  publicado: Generated<number>; // tinyint(1): 0 = rascunho, só a TI vê
+  visualizacoes: Generated<number>;
+  util_sim: Generated<number>; // "Isso resolveu?" sim
+  util_nao: Generated<number>;
+  user_id: number | null;
+  created_at: Date | null;
+  updated_at: Date | null;
+}
+
 interface ChamadoAnexosTable {
   id: Generated<number>;
   chamado_id: number;
@@ -120,6 +135,7 @@ export interface Database {
   chamado_anexos: ChamadoAnexosTable;
   equipamentos: EquipamentosTable;
   respostas_prontas: RespostasProntasTable;
+  artigos: ArtigosTable;
 }
 
 export type User = Selectable<UsersTable>;
@@ -128,6 +144,7 @@ export type ChamadoHistorico = Selectable<ChamadoHistoricosTable>;
 export type ChamadoAnexo = Selectable<ChamadoAnexosTable>;
 export type Equipamento = Selectable<EquipamentosTable>;
 export type RespostaPronta = Selectable<RespostasProntasTable>;
+export type Artigo = Selectable<ArtigosTable>;
 export type Transaction = Trx<Database>;
 
 export const db = new Kysely<Database>({

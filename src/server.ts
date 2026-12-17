@@ -9,6 +9,7 @@ import { authRoutes } from './routes/auth.js';
 import { chamadoRoutes } from './routes/chamados.js';
 import { equipamentoRoutes } from './routes/equipamentos.js';
 import { respostaRoutes } from './routes/respostas.js';
+import { ajudaRoutes, artigoRoutes } from './routes/ajuda.js';
 import { painelRoutes } from './routes/painel.js';
 import { exibirAnexo, tamanhoLegivel } from './anexos.js';
 import * as prazos from './prazos.js';
@@ -54,10 +55,15 @@ app.use(['/meus-chamados', '/chamados', '/consultar'], autenticado, perfil('serv
 app.use(chamadoRoutes);
 
 // Área da TI
+// Base de conhecimento (consulta): qualquer perfil logado
+app.use('/ajuda', autenticado);
+app.use(ajudaRoutes);
+
 app.use('/ti', autenticado, perfil('ti'));
 app.use(painelRoutes);
 app.use(equipamentoRoutes);
 app.use(respostaRoutes);
+app.use(artigoRoutes);
 
 app.use((_req, res) => res.status(404).render('erro', { titulo: 'Não encontrado', mensagem: 'Página não encontrada.' }));
 
